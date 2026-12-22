@@ -13,6 +13,7 @@ import * as audio from './audio.js';
 import * as ui from './ui.js';
 import { Link, makeCode } from './net.js';
 import { Mesher, C } from './psx.js';
+import { Juice } from './juice.js';
 
 const { play } = audio;
 const State = Object.freeze({ MENU: 'menu', COUNT: 'count', FLY: 'fly', PAUSE: 'pause', END: 'end' });
@@ -49,10 +50,14 @@ function buildMenu() {
   const seaTex = TEX.sea.clone(); seaTex.repeat.set(40, 40); seaTex.needsUpdate = true;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshBasicMaterial({ map: seaTex, color: '#4fb6c4' })); sea.rotation.x = -Math.PI / 2; sea.position.y = -24; menuScene.add(sea);
   const hero = new Hero(); hero.showPizza(0.4); hero.root.rotation.y = -0.22; menuScene.add(hero.root);
-  menuScene.userData = { hero };
+  hero.onCatch = () => { if (state === State.MENU) play.caught(); };
+  menuScene.userData = { hero, next: 4 };
+  // Tocar al héroe: revolea la pizza
+  $('#game').addEventListener('pointerdown', (e) => { if (e.target === canvas && state === State.MENU && hero.toss()) { play.toss(); navigator.vibrate?.(10); } });
 }
 function drawMenu(dt, t) {
   const { hero } = menuScene.userData;
+  if (t > menuScene.userData.next) { menuScene.userData.next = t + 6; if (save.fx) hero.toss(); }
   hero.update(dt, { pose: 'stand', wind: 0.75, sx: 0.55 });
   hero.j.head.rotation.y = Math.sin(t * 0.7) * 0.16;
   // Centrado entre el logo y el botón
@@ -74,7 +79,8 @@ function startGame(n, mode, { ghost = save.tracks[n] } = {}) {
   game = { n, mode, level, world, hero, sim: new Sim(level, { endless: mode === Mode.DUEL }), acc: 0, count: 3.2, shown: 4, camYaw: level.start.yaw, roll: 0, shake: 0, endT: 0, ghost: null, ghostTrack: ghost, ghostPizzas: ghost ? pizzaTimes(level, ghost) : [], hinted: false, day: mode === Mode.DAY ? dayKey() : null, look: new THREE.Vector3(), camPos: null };
   if (ghost || mode === Mode.DUEL) { game.ghost = new Hero({ ghost: '#a5ecff' }); game.ghost.setPose('fly', 1); scene.add(game.ghost.root); }
   ui.show(''); ui.hud(level.rings.length, { duel: mode === Mode.DUEL });
-  ui.setTime(1, coldAt(level));
+  ui.setTime(1, coldAt(level)); ui.clearFly();
+  game.juice = new Juice(world, save.fx); game.fov = 78; ui.iris();
   $('#zone').hidden = false; joy.release(); joy.used = false;
   $('#hint').hidden = save.seen; if (!save.seen) { joy.at = 0.5; joy.rest(); }
   audio.setIntense(true);
@@ -89,17 +95,23 @@ function endGame() {
 function toMenu() { endGame(); closeLink(); state = State.MENU; ui.menu(); }
 const dayLevel = () => hashText('muzza ' + dayKey()) % LEVELS;
 
+// Punto del mundo → punto de la pantalla
+function onScreen(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera); return [((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight]; }
+const buzz = (p) => navigator.vibrate?.(p);
+function nearMiss() { const { juice: j, sim, world } = game; play.near(); buzz(12); j.kick(5); j.rush = Math.max(j.rush, 0.8); world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#a5ecff'], 8, 9, 0.4); }
 function handleEvents() {
-  const { sim, world } = game;
+  const { sim, world, juice } = game;
   for (const e of sim.events.splice(0)) {
     if (e.type === Ev.PIZZA) {
       const p = ringPos(game.level.rings[e.i], sim.t);
-      world.burst(p[0], p[1], p[2], ['#ffd21f', '#fff6e4', '#d3261f'], 22, 13);
+      world.burst(p[0], p[1], p[2], ['#ffd21f', '#fff6e4', '#d3261f'], 26, 15);
+      juice.freeze(0.05); juice.kick(9); juice.rush = 1; juice.stretch(3.2); juice.wave(p, sim.yaw, 7, '#fff08a'); juice.wave(p, sim.yaw, 4.5, '#ffffff', 0.3);
+      ui.flyPizza(...onScreen(p)); audio.setDrive(e.count / game.level.rings.length);
       game.hero.setBoxes(e.count); ui.setPizzas(e.count); if (game.ghostPizzas[e.count - 1]) ui.setGap(sim.t - game.ghostPizzas[e.count - 1]); play.pizza(e.count - 1); navigator.vibrate?.(18);
-    } else if (e.type === Ev.ALL) play.all();
+    } else if (e.type === Ev.ALL) { play.all(); play.roll(); juice.roll(); juice.gold = 1e9; juice.kick(14); ui.allPizzas(); buzz([20, 40, 20, 40, 40]); world.burst(sim.x, sim.y, sim.z, ['#ffd21f', '#d3261f', '#2f9a3c', '#ffffff'], 40, 18, 1.3); }
     else if (e.type === Ev.CRASH) {
       world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#ff8a1f', '#6a6a70'], 24, 14);
-      ui.setLives(sim.lives); ui.flash(); play.crash(); game.shake = 1; navigator.vibrate?.(70);
+      ui.setLives(sim.lives); ui.flash(); play.crash(); audio.muffle(true); juice.freeze(0.11); juice.shake(1); juice.stretch(-7); juice.wave([sim.x, sim.y, sim.z], sim.yaw, 9, '#ffffff', 0.4); ui.pow(...onScreen([sim.x, sim.y, sim.z])); buzz([60, 30, 30]); game.hurt = true;
     } else if (e.type === Ev.DONE) finish();
     else if (e.type === Ev.LOST) {
       state = State.END; game.lost = true; play.lose(); hideControls();
@@ -123,12 +135,14 @@ function finish() {
 }
 
 function step(dt) {
-  const g = game, { sim, hero, world } = g;
+  const g = game, { sim, hero, world, juice } = g;
+  // Pausa de impacto: todo casi se congela un instante (también el reloj)
+  if (juice.stop > 0 && g.mode !== Mode.DUEL && state === State.FLY) { juice.stop -= dt; dt *= 0.06; }
   if (state === State.COUNT) {
     g.count -= dt;
     const c = Math.ceil(g.count);
-    if (c !== g.shown && c <= 3) { g.shown = c; ui.count(Math.max(0, c)); if (c > 0) play.count(); }
-    if (g.count <= 0) { state = State.FLY; play.go(); ui.count(0); if (duel) duel.t0 = performance.now(); }
+    if (c !== g.shown && c <= 3) { g.shown = c; ui.count(Math.max(0, c)); if (c > 0) { play.count(); juice.kick(3); } }
+    if (g.count <= 0) { state = State.FLY; play.go(); ui.count(0); juice.kick(24); juice.rush = 1; juice.stretch(6); juice.shake(0.35); buzz(30); juice.wave([sim.x, sim.y, sim.z], sim.yaw, 10, '#fff6e4', 0.5); if (duel) duel.t0 = performance.now(); }
   }
   if (state === State.FLY || (state === State.PAUSE && g.mode === Mode.DUEL)) {
     g.acc = Math.min(g.acc + dt, g.mode === Mode.DUEL ? 0.3 : 0.1);
@@ -136,6 +150,7 @@ function step(dt) {
     while (g.acc >= STEP && (sim.phase === Phase.FLY || sim.phase === Phase.CRASH)) { g.acc -= STEP; g.px = sim.x; g.py = sim.y; g.pz = sim.z; sim.step(ix, iy); }
     handleEvents();
     if (!game) return;
+    if (sim.phase === Phase.FLY) { juice.flight(dt, sim, nearMiss); if (g.hurt) { g.hurt = false; audio.muffle(false); } }
     if (sim.phase !== Phase.DONE) ui.setTime(heatAt(g.level, sim.t), coldAt(g.level) - sim.t);
     if (!save.seen && joy.used && sim.t > 0.3) { $('#hint').hidden = true; save.seen = true; persist(); }
     if (g.mode === Mode.DUEL && link && sim.t - (g.sent || 0) > 0.1) { g.sent = sim.t; link.send({ t: 'pos', p: [sim.x, sim.y, sim.z, sim.yaw, sim.pitch].map((v) => Math.round(v * 100) / 100), c: sim.count }); }
@@ -144,6 +159,7 @@ function step(dt) {
   if (state === State.END) { g.endT += dt; g.freeze = g.endT; if (g.after && g.endT > 2) { const f = g.after; g.after = null; f(); } }
   if (state === State.PAUSE && g.mode !== Mode.DUEL) { renderer.render(scene, camera); return; }
   drawHero(dt, t);
+  juice.update(dt, camera, sim, hero.root, state === State.FLY && sim.phase === Phase.FLY);
   world.update(t, dt, sim, camera);
   drawGhost(dt);
   if (state === State.FLY) drawMark(); else mark.hidden = true;
@@ -158,7 +174,7 @@ function drawHero(dt, t) {
   const x = g.px === undefined ? sim.x : g.px + (sim.x - g.px) * k, y = g.py === undefined ? sim.y : g.py + (sim.y - g.py) * k, z = g.pz === undefined ? sim.z : g.pz + (sim.z - g.pz) * k;
   const crash = sim.phase === Phase.CRASH || sim.phase === Phase.LOST;
   g.roll += (sim.sx * 0.85 - g.roll) * Math.min(1, dt * 8);
-  root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(-sim.pitch, sim.yaw, g.roll);
+  root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(-sim.pitch, sim.yaw, g.roll); g.juice.hero(dt, root);
   hero.update(dt, { pose: crash ? 'crash' : 'fly', sx: sim.sx, sy: sim.sy, wind: 1 });
   root.visible = !(sim.safe > 0 && Math.sin(sim.safe * 38) > 0.35);
   // Cámara: atrás y arriba, con el giro un poco demorado
@@ -172,9 +188,10 @@ function drawHero(dt, t) {
     lx = x + f[0] * 9 * e; lz = z + f[1] * 9 * e; ly = y + 0.2 * e;
   }
   camera.position.set(cx, Math.max(0.9, cy), cz);
-  if (g.shake > 0) { g.shake -= dt * 2.6; const s = Math.max(0, g.shake) * 0.5; camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s; }
-  camera.fov = 78; camera.updateProjectionMatrix();
   camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz); camera.rotateZ(-g.roll * 0.16);
+  // La lente se abre en picada y con cada golpe de velocidad
+  const punch = g.juice.camera(dt, camera), wide = save.fx && state === State.FLY && !crash ? 78 + Math.max(0, -sim.pitch) * 11 - Math.max(0, sim.pitch) * 4 : 78;
+  g.fov += (wide - g.fov) * (1 - Math.exp(-dt * 4)); camera.fov = g.fov + punch; camera.updateProjectionMatrix();
   if (state === State.FLY) audio.setWind(crash ? 0.1 : 0.7, sim.pitch);
 }
 function drawDelivery(dt) {
@@ -183,13 +200,15 @@ function drawDelivery(dt) {
   root.visible = true;
   root.position.set(g.from.x + (x - g.from.x) * k, g.from.y + (0.25 - g.from.y) * k * k, g.from.z + (z - g.from.z) * k);
   root.rotation.set(0, o.yaw + Math.PI * k, 0);
-  hero.update(dt, { pose: k < 0.6 ? 'fly' : 'proud', wind: 0.6 });
-  if (k >= 1 && !g.party) { g.party = 1; for (const s of [-1, 1]) { const [px, pz] = toWorld(o, s * 4, 4); world.burst(px, 1, pz, ['#ffd21f', '#d3261f', '#2f9a3c', '#ffffff'], 45, 14, 2.4); } }
+  g.juice.hero(dt, root); hero.update(dt, { pose: k < 0.6 ? 'fly' : 'proud', wind: 0.6 });
+  if (k >= 1 && !g.party) { g.party = 1; play.land(); buzz(40); g.juice.stretch(-5); g.juice.shake(0.6); g.juice.wave([x, 0.3, z], 0, 6, '#fff6e4', 0.5, true); world.burst(x, 0.3, z, ['#d8c8a0', '#fff6e4'], 16, 9, 0.6); for (const s of [-1, 1]) { const [px, pz] = toWorld(o, s * 4, 4); world.burst(px, 1, pz, ['#ffd21f', '#d3261f', '#2f9a3c', '#ffffff'], 45, 14, 2.4); } }
+  // Fuegos artificiales arriba de la pizzería
+  if (g.party && g.party < 6 && g.endT > 0.9 + g.party * 0.55) { const s = g.party % 2 ? 1 : -1, [fx, fz] = toWorld(o, s * (1.7 + (g.party % 3) * 0.3), 1.2); play.boom(); world.burst(fx, 2.5 + (g.party % 3) * 0.4, fz, [['#ffd21f', '#fff6e4'], ['#ff6a5a', '#ffffff'], ['#7dea7f', '#fff6e4']][g.party % 3], 34, 7, 1); g.party++; }
   const a = o.yaw + 0.5 - g.endT * 0.07, d = 7.2, tx = x - Math.sin(a) * d, tz = z - Math.cos(a) * d, m = 1 - Math.exp(-dt * 4);
   camera.position.lerp(new THREE.Vector3(tx, 2.6, tz), m);
   g.fov = (g.fov || 78) + (62 - (g.fov || 78)) * m; camera.fov = g.fov; camera.updateProjectionMatrix();
   // El héroe queda en la mitad de arriba: abajo va la tarjeta
-  camera.up.set(0, 1, 0); camera.lookAt(x, 0.1, z);
+  camera.up.set(0, 1, 0); camera.lookAt(x, 0.1, z); g.juice.camera(dt, camera);
 }
 function drawGhost(dt) {
   const g = game;
@@ -289,8 +308,8 @@ function action(a, v, el) {
     case 'day': endGame(); state = State.MENU; return ui.day();
     case 'settings': return ui.settings();
     case 'toggle': case 'invert': return ui.onSetting(a, v);
-    case 'pause': if (state === State.FLY) { state = State.PAUSE; joy.release(); mark.hidden = true; audio.setWind(0); ui.pause(game.mode === Mode.DUEL); } return;
-    case 'resume': state = State.FLY; return ui.show('');
+    case 'pause': if (state === State.FLY) { state = State.PAUSE; joy.release(); mark.hidden = true; audio.setWind(0); audio.muffle(true); ui.pause(game.mode === Mode.DUEL); } return;
+    case 'resume': state = State.FLY; game.juice.fx = save.fx; audio.muffle(false); return ui.show('');
     case 'friends': return friends();
     case 'join': ui.message('Buscando a tu amigo…'); return openRoom(v, false);
     case 'share': {
@@ -322,6 +341,6 @@ loadTextures().then(() => {
   joy = new Joystick($('#zone'), $('#stick'));
   buildMenu(); ui.initUI(action); ui.menu();
   // Ganchos para las pruebas automáticas (abrir con #prueba)
-  if (location.hash === '#prueba') globalThis.CM = { get game() { return game; }, get state() { return state; }, get duel() { return duel; }, startGame, Mode, save, renderer, set auto(f) { auto = f; } };
+  if (location.hash === '#prueba') globalThis.CM = { get game() { return game; }, get state() { return state; }, get menuHero() { return menuScene.userData.hero; }, get duel() { return duel; }, camera, startGame, Mode, save, renderer, set auto(f) { auto = f; } };
   requestAnimationFrame(frame);
 });

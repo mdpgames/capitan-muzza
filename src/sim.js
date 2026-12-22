@@ -74,18 +74,20 @@ export class Sim {
     const i = this.next;
     return i < 0 ? [this.level.goal.x, this.level.goal.y, this.level.goal.z] : ringPos(this.level.rings[i], t);
   }
-  hitStatic(x, y, z) {
+  // ¿Está rozando algo? Solo mira, no cambia nada
+  near(m) { return !!(this.hitStatic(this.x, this.y, this.z, HERO_R + m) || this.hitHazard(this.x, this.y, this.z, this.t, HERO_R + m)); }
+  hitStatic(x, y, z, r = HERO_R) {
     const list = this.grid.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL));
-    if (list) for (const b of list) if (touches(b, x, y, z, HERO_R)) return b;
+    if (list) for (const b of list) if (touches(b, x, y, z, r)) return b;
     return null;
   }
-  hitHazard(x, y, z, t) {
+  hitHazard(x, y, z, t, r = HERO_R) {
     for (const h of this.level.hazards) {
       const dx = x - h.x, dz = z - h.z;
       if (dx * dx + dz * dz > h.reach * h.reach) continue;
       this.shapes.length = 0;
       hazardShapes(h, t, this.shapes);
-      for (const s of this.shapes) if (touches(s, x, y, z, HERO_R)) return h;
+      for (const s of this.shapes) if (touches(s, x, y, z, r)) return h;
     }
     return null;
   }

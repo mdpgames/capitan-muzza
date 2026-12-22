@@ -361,7 +361,7 @@ export class World {
   }
   particles() {
     // Chispas para pizza, choque y papelitos
-    const n = 90;
+    const n = 170;
     this.pMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 0.06), new THREE.MeshBasicMaterial({ color: '#ffffff' }), n);
     this.pMesh.frustumCulled = false; this.pList = Array.from({ length: n }, () => ({ life: 0 })); this.pAt = 0; this.pO = new THREE.Object3D();
     for (let i = 0; i < n; i++) this.pMesh.setColorAt(i, WHITE);
@@ -396,16 +396,22 @@ export class World {
       const on = i === next;
       // El próximo late en amarillo; los demás quedan apagados pero visibles
       q.mat.color.set(on ? (Math.sin(t * 8) > 0 ? '#fff08a' : GOLD) : '#c99a3a');
-      if (on) q.torus.scale.setScalar(1 + Math.sin(t * 8) * 0.035);
+      if (on) { // cuanto más cerca, más late
+        const d = sim ? Math.hypot(p[0] - sim.x, p[1] - sim.y, p[2] - sim.z) : 99, c = Math.max(0, 1 - d / 45);
+        q.torus.scale.setScalar(1 + Math.sin(t * 8) * (0.035 + c * 0.05) + c * 0.06);
+      }
     });
     this.goal.g.visible = next === -1 && sim.phase !== 'done'; // al entregar se va: taparía al héroe
     if (next === -1) this.goal.mat.color.set(Math.sin(t * 8) > 0 ? '#fff08a' : GOLD);
+    let live = false;
     for (let i = 0; i < this.pList.length; i++) {
+      if (this.pList[i].off) continue;
+      live = true;
       const q = this.pList[i], o = this.pO;
-      if (q.life > 0) { q.life -= dt; q.vy -= 12 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; o.position.set(q.x, q.y, q.z); o.rotation.set(q.life * 9, q.life * 7, i); o.scale.setScalar(Math.max(0, q.life / q.max)); } else o.scale.setScalar(0);
+      if (q.life > 0) { q.life -= dt; q.vy -= 12 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; o.position.set(q.x, q.y, q.z); o.rotation.set(q.life * 9, q.life * 7, i); o.scale.setScalar(Math.max(0, q.life / q.max)); } else { o.scale.setScalar(0); q.off = true; }
       o.updateMatrix(); this.pMesh.setMatrixAt(i, o.matrix);
     }
-    this.pMesh.instanceMatrix.needsUpdate = true;
+    this.pMesh.visible = live; if (live) this.pMesh.instanceMatrix.needsUpdate = true;
   }
   dispose() {
     const keep = new Set(Object.values(TEX));

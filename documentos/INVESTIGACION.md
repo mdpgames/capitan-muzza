@@ -2,6 +2,14 @@
 
 Lo más nuevo va arriba. [V] = fecha verificada. [M] = fecha sin verificar.
 
+## 2026-12-22 · Juice: ¿cuánto, dónde y cómo no molestar?
+- **Hay un punto justo.** Kao (2020, 3018 personas, un mismo juego con nada, medio, mucho y extremo): nada y extremo empeoraron la experiencia. No pude abrir el estudio; el resultado sale de un trabajo de 2022 que lo resume (https://arxiv.org/pdf/2208.06155). DOI 10.1016/j.entcom.2020.100359 [M]. Regla: el tamaño del efecto depende de la importancia del momento. Última pizza y entrega, al máximo; volar derecho, casi nada.
+- **Refuerza algo que ya se entiende.** Hicks y otros, CHI PLAY 2019: el adorno visual acompaña información que ya llegó por otro lado (solo leí el resumen). https://doi.org/10.1145/3311350.3347171 [M]. Regla: ningún dato depende solo de un efecto.
+- **Estirar, aplastar, rebotar y sonar en cada interacción; mucha respuesta para poca acción.** Jonasson y Purho, "Juice it or lose it", nota de 2013. https://www.gamedeveloper.com/design/video-is-your-game-juicy-enough- [V]
+- **Temblor, líneas de velocidad y efectos de pantalla se tienen que poder apagar.** Xbox Accessibility Guideline 117. La página se actualizó en 2026, posterior al límite de 2022; la uso por ser norma de plataforma. https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117 [V]. Regla: interruptor Efectos, apagado de entrada si el teléfono pide menos movimiento.
+- **Menos de 3 destellos por segundo.** Guideline 118, misma aclaración [V]. Regla: un solo destello por choque, y más tenue que antes (38 %, era 60 %).
+- Decisión propia, sin fuente: líneas de velocidad solo en los costados, pausas de 0,05 s (pizza) y 0,11 s (choque), sin pausas en Carrera, y casi choque a menos de 1,5 m.
+
 ## 2026-12-22 · Temporizador, niveles iguales y sombra propia
 **¿Cómo se nota el tiempo sin dejar de mirar el vuelo?**
 - Tilford: de reojo se percibe tamaño, contraste claro/oscuro y movimiento, y casi nada de forma ni de color. Una barra se sigue mejor que los dígitos, y lo amontonado se pierde. Por eso acá: segundos grandes, barra clara sobre fondo oscuro y latido en los últimos 10 segundos. Las pizzas bajan a su propio renglón. https://gamedeveloper.com/design/perceiving-without-looking-designing-huds-for-peripheral-vision (2016) [V]

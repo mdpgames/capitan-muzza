@@ -18,5 +18,6 @@ Propuesta del 2026-12-22, falta que Lutte la confirme.
 | Carrera | Dos jugadores en el mismo nivel | duelo, versus |
 | código | 4 letras para encontrarse en Carrera | sala, PIN |
 | Sensibilidad | Cuánto responde el joystick cerca del centro | velocidad, precisión |
-| Opciones | Sonido, música y joystick | ajustes, configuración |
+| Efectos | Temblor, líneas de velocidad, pausas de impacto y papelitos; se apagan en Opciones | animaciones, partículas |
+| Opciones | Sonido, música, Efectos y joystick | ajustes, configuración |
 | Perdiste | Final sin vidas, o llegar segundo | Game Over |

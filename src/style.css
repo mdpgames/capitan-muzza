@@ -10,7 +10,7 @@ body{font:17px/1.25 Alfa,Georgia,serif;color:var(--cream)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .b{width:58px;height:58px;border-radius:12px;background:#17333bd9;display:grid;place-items:center;box-shadow:0 4px 0 #0b1d22}
-.b:active,.lv:active,.code:active,.row:active{transform:translateY(3px);box-shadow:none}
+.b:active,.lv:active,.code:active,.row:active{box-shadow:none}
 .b.main{background:var(--red);box-shadow:0 6px 0 #7c100c;min-width:92px;height:66px;font-size:22px}
 .b.flat{background:#17333b80;box-shadow:none;width:48px;height:48px}
 #ui{display:flex;flex-direction:column;pointer-events:none;padding:calc(12px + var(--safe)) 14px calc(20px + var(--bot))}
@@ -94,7 +94,22 @@ table{font-size:21px;border-spacing:18px 4px}
 #mark .i{width:34px;height:34px;margin:5px}#mark u{position:absolute;inset:-13px;display:none}#mark.off u{display:block}#mark u:after{content:"";position:absolute;right:-3px;top:50%;margin-top:-10px;border:10px solid transparent;border-left:14px solid var(--gold);border-right:0}
 #count{display:grid;place-items:center;pointer-events:none;height:62%}#count b{font-weight:400;font-size:150px;color:var(--gold);-webkit-text-stroke:7px var(--red);paint-order:stroke fill;animation:cnt .9s forwards}
 @keyframes cnt{0%{transform:scale(2);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(.8)}}
-#flash{pointer-events:none;background:#ff3b2f;opacity:0}#flash.go{animation:fl .4s}@keyframes fl{0%{opacity:.6}}
+#flash{pointer-events:none;background:#ff3b2f;opacity:0}#flash.go{animation:fl .4s}@keyframes fl{0%{opacity:.38}}
+#fly{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sp{position:absolute;width:34px;height:34px;margin:-17px;filter:drop-shadow(0 2px 0 #0b1d22)}.sp .i{width:34px;height:34px}
+.pow{position:absolute;width:210px;height:210px;margin:-105px}.cf{position:absolute;top:0}
+.piz.pop{animation:gulp .5s .3s}@keyframes gulp{0%,100%{transform:none}30%{transform:scale(1.4,1.25) rotate(-4deg)}60%{transform:scale(.92,1.06)}}
+.piz.all{color:var(--gold);animation:hop .8s .3s 2}@keyframes hop{0%,100%{transform:none}25%{transform:translateY(-9px) scale(1.25) rotate(-5deg)}50%{transform:none}75%{transform:translateY(-5px) scale(1.12) rotate(4deg)}}
+.b,.lv,.row,.code,.sw,.inv button{transition:transform .22s cubic-bezier(.3,1.9,.5,1)}.b:active,.lv:active,.code:active{transform:translateY(3px) scale(.92);transition-duration:.05s}
+.card{animation:rise .5s cubic-bezier(.25,1.5,.5,1)}@keyframes rise{from{transform:translateY(120%) rotate(-3deg)}}
+.acts .b{animation:grow .4s cubic-bezier(.3,1.8,.5,1) both .25s}.acts .b:nth-child(2){animation-delay:.33s}.acts .b:nth-child(3){animation-delay:.41s}@keyframes grow{from{transform:scale(0)}}
+.slam{animation:slam .42s}@keyframes slam{0%{transform:scale(3.4) rotate(-40deg);opacity:0}55%{transform:scale(.8);opacity:1}75%{transform:scale(1.18)}}
+.rec{opacity:0;transform:rotate(-4deg)}.rec.go{opacity:1;animation:stamp .35s}@keyframes stamp{0%{transform:scale(3) rotate(12deg);opacity:0}60%{transform:scale(.88) rotate(-6deg);opacity:1}}
+.menu .logo{animation:logo .75s cubic-bezier(.3,1.5,.5,1),bob 3.6s .75s ease-in-out infinite}@keyframes logo{from{transform:translateY(-130%) rotate(-7deg)}}@keyframes bob{50%{transform:translateY(5px) rotate(-1deg)}}
+.menu .main{animation:grow .45s .25s cubic-bezier(.3,1.7,.5,1) backwards}.menu nav .b{animation:grow .4s .38s cubic-bezier(.3,1.8,.5,1) backwards}.menu nav .b:nth-child(2){animation-delay:.46s}.menu nav .b:nth-child(3){animation-delay:.54s}
+.panel .lv{animation:grow .3s calc(var(--i)*14ms) cubic-bezier(.3,1.6,.5,1) backwards}.panel .row{animation:rise .4s backwards}
+.calm .b,.calm .card,.calm .logo,.calm .lv,.calm .row,.calm .slam,.calm .rec,.calm .piz,.calm .clock,.calm #flash{animation:none!important;transition:none!important}
+.sw:nth-of-type(3){grid-column:1/-1}
 @media (min-aspect-ratio:3/4){.heat{width:196px}#game{left:50%;right:auto;width:56.25vh;transform:translateX(-50%);overflow:hidden}}
 @media (max-height:620px){.logo{max-height:21vh}.stars.big .i{width:44px;height:44px}.card{gap:12px;padding:16px}}
-@media (prefers-reduced-motion:reduce){#flash.go{animation:none}}
+

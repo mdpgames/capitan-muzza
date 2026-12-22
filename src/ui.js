@@ -18,6 +18,7 @@ const I = {
   home: '<path d="M3 11l9-8 9 8M6 9.500V21h12V9.500"/>', share: '<path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v9h14v-9"/>',
   sound: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12"/>', music: '<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>', ghost: '<path d="M5 21V11a7 7 0 0114 0v10l-3-2-2 2-2-2-2 2-2-2z"/><path d="M9.500 10.500v1.500M14.500 10.500v1.500"/>',
+  fx: '<path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.300 3.300M15.700 15.700L19 19M19 5l-3.300 3.300M8.300 15.700L5 19"/>',
   star: '<path d="M12 2.500l3 6.300 6.900.9-5 4.800 1.200 6.900L12 18l-6.100 3.400 1.200-6.900-5-4.800 6.900-.9z" fill="currentColor" stroke-linejoin="round"/>',
   heart: '<path d="M12 21C5 15.500 2.500 12 2.500 8.500a5 5 0 019.500-2 5 5 0 019.500 2C21.500 12 19 15.500 12 21z" fill="currentColor"/>',
   clock: '<circle cx="12" cy="13.500" r="8.500"/><path d="M12 8.500v5l3 2M9.500 2h5M12 2v3"/>', snow: '<path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>',
@@ -32,7 +33,7 @@ export const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).p
 const $ = (s) => document.querySelector(s);
 let act = () => {};
 export function initUI(handler) {
-  act = handler;
+  act = handler; setFx();
   $('#ui').addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
     if (!b || b.disabled) return;
@@ -41,7 +42,8 @@ export function initUI(handler) {
   });
   $('#ui').addEventListener('input', (e) => { if (e.target.type === 'range') { save.sens = +e.target.value; persist(); } });
 }
-export function show(html, cls = '') { const u = $('#ui'); u.className = cls; u.innerHTML = html; }
+export function show(html, cls = '') { const u = $('#ui'); u.className = cls; u.innerHTML = html; if (html && cls !== 'menu') play.slide(); }
+export const setFx = () => $('#game').classList.toggle('calm', !save.fx);
 
 export function menu() {
   const day = new Date().getDate();
@@ -52,10 +54,10 @@ export function menu() {
 }
 const head = (title) => `<header>${btn('menu', 'back', 'Volver')}<h1>${title}</h1></header>`;
 export function levels() {
-  let html = '';
+  let html = ''; const from = Math.max(0, save.unlocked - 12);
   for (let n = 0; n < LEVELS; n++) {
     const open = n <= save.unlocked;
-    html += `<button class="lv ${n === save.unlocked ? 'now' : ''}" data-a="level" data-v="${n}" ${open ? '' : 'disabled'} aria-label="Nivel ${n + 1}">${open ? `<b>${n + 1}</b>${stars(save.stars[n] || 0)}` : icon('lock')}</button>`;
+    html += `<button class="lv ${n === save.unlocked ? 'now' : ''}" style="--i:${Math.max(0, Math.min(24, n - from))}" data-a="level" data-v="${n}" ${open ? '' : 'disabled'} aria-label="Nivel ${n + 1}">${open ? `<b>${n + 1}</b>${stars(save.stars[n] || 0)}` : icon('lock')}</button>`;
   }
   show(`${head('Niveles')}<div class="scroll grid">${html}</div>`, 'panel');
   $('.lv.now')?.scrollIntoView({ block: 'center' });
@@ -73,7 +75,7 @@ export function settingsRows() {
   const sw = (k, ic, label) => `<button class="sw" role="switch" aria-checked="${save[k]}" data-a="toggle" data-v="${k}" aria-label="${label}">${icon(ic)}<u></u></button>`;
   // Dos dibujos: palanca hacia arriba y qué hace el héroe
   const pic = (up) => `<svg viewBox="0 0 88 60" aria-hidden="true"><circle cx="24" cy="32" r="19" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><circle cx="24" cy="21" r="9" fill="currentColor"/><g transform="translate(66 30) rotate(${up ? -32 : 32})"><path d="M-17 -5L4 -5 4 5-17 9z" fill="#d3261f"/><rect x="-6" y="-4" width="17" height="9" rx="3" fill="#2f9a3c"/><circle cx="14" cy="-2" r="5" fill="#f0ae7c"/><rect x="10" y="3" width="13" height="4" rx="2" fill="#ffc21a"/></g></svg>`;
-  return `<div class="set">${sw('sound', 'sound', 'Sonido')}${sw('music', 'music', 'Música')}
+  return `<div class="set">${sw('sound', 'sound', 'Sonido')}${sw('music', 'music', 'Música')}${sw('fx', 'fx', 'Efectos')}
     <label class="sens">${turn(false)}<input type="range" min="0" max="1" step="0.05" value="${save.sens}" aria-label="Sensibilidad">${turn(true)}</label>
     <div class="inv" role="radiogroup" aria-label="Joystick vertical">${[false, true].map((v) => `<button role="radio" aria-checked="${save.invert === v}" data-a="invert" data-v="${v}" aria-label="${v ? 'Joystick arriba, baja' : 'Joystick arriba, sube'}">${pic(!v)}</button>`).join('')}</div></div>`;
 }
@@ -82,20 +84,20 @@ export function pause(duel) {
   show(`<div class="card">${settingsRows()}<div class="acts">${btn('home', 'home', 'Salir')}${duel ? '' : btn('again', 'again', 'Empezar de nuevo')}<button class="b main" data-a="resume" aria-label="Seguir">${icon('play')}</button></div></div>`, 'dim');
 }
 export function onSetting(a, v) {
-  if (a === 'toggle') { save[v] = !save[v]; setAudio({ sound: save.sound, music: save.music }); }
+  if (a === 'toggle') { save[v] = !save[v]; setFx(); setAudio({ sound: save.sound, music: save.music }); }
   else save.invert = v === 'true';
   persist();
   const s = $('.set'); if (s) s.outerHTML = settingsRows();
 }
 export function win({ r, n, best, day: isDay, rival, gap }) {
   const verdict = rival == null ? '' : `<h2>${rival ? '¡Le ganaste a tu sombra!' : 'Tu sombra llegó antes'}</h2>`;
-  show(`<div class="card low">${verdict || '<h2>¡Pizzas entregadas!</h2>'}${stars(0, 'big')}<p class="pts"><b>0</b> puntos${best ? '<em>Tu récord</em>' : ''}</p>
+  show(`<div class="card low">${verdict || '<h2>¡Pizzas entregadas!</h2>'}${stars(0, 'big')}<p class="pts"><b>0</b> puntos${best ? '<em class="rec">Tu récord</em>' : ''}</p>
     <p class="took">${icon('clock')}${time(r.time)}${gap == null ? '' : `<em class="${gap > 0 ? 'slow' : ''}">${gapText(gap)}</em>`}</p>
     <div class="acts">${btn(isDay ? 'day' : 'home', isDay ? 'back' : 'home', isDay ? 'Volver al ranking' : 'Salir')}${isDay || n >= LEVELS - 1 ? '' : btn('again', 'again', 'Jugar de nuevo')}<button class="b main" data-a="${isDay || n >= LEVELS - 1 ? 'again' : 'next'}" aria-label="${isDay ? 'Jugar de nuevo' : 'Siguiente nivel'}">${icon(isDay || n >= LEVELS - 1 ? 'again' : 'play')}</button></div></div>`, 'over');
   const list = document.querySelectorAll('.stars.big .i');
-  for (let i = 0; i < r.stars; i++) setTimeout(() => { list[i]?.classList.add('on', 'pop'); play.star(i); }, 350 + i * 300);
-  const el = $('.pts b'), t0 = performance.now();
-  const roll = () => { if (!el.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 1000); el.textContent = Math.round(r.points * k); if (k < 1) requestAnimationFrame(roll); };
+  for (let i = 0; i < r.stars; i++) setTimeout(() => { if (!list[i]?.isConnected) return; list[i].classList.add('on', 'slam'); play.star(i); navigator.vibrate?.(15); if (i === 2) confetti(); }, 350 + i * 300);
+  const el = $('.pts b'), t0 = performance.now(); let beat = 0;
+  const roll = () => { if (!el.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 1000); el.textContent = Math.round(r.points * k); if (Math.floor(k * 14) > beat) { beat = Math.floor(k * 14); play.roll1(k); } if (k < 1) requestAnimationFrame(roll); else { el.classList.add('pop'); const s = $('.rec'); if (s) { s.classList.add('go'); play.stamp(); } } };
   roll();
 }
 export function lose(got, total) {
@@ -137,7 +139,7 @@ export function setTime(v, left) {
   H.sec = sec; H.clock.textContent = sec;
   H.mid.classList.toggle('late', sec <= 10 && sec > 0);
   if (!sec && !H.mid.classList.contains('cold')) { H.mid.classList.add('cold'); $('.clock .i').outerHTML = icon('snow'); }
-  H.marks.forEach((m, i) => { if (m.classList.contains('on') && v < STAR_AT[i] && i > 0) { m.classList.remove('on'); play.starOff(); } });
+  H.marks.forEach((m, i) => { if (m.classList.contains('on') && v < STAR_AT[i] && i > 0) { m.classList.remove('on'); m.classList.add('off'); drop(m); play.starOff(); } });
 }
 // Diferencia con tu sombra al agarrar cada pizza
 const gapText = (s) => `${s > 0 ? '+' : '−'}${Math.abs(s).toFixed(1).replace('.', ',')}`;
@@ -145,6 +147,43 @@ export function setGap(s) {
   const g = $('.gap'); if (!g) return;
   g.textContent = gapText(s); g.className = 'gap' + (s > 0 ? ' slow' : ''); void g.offsetWidth; g.classList.add('go');
 }
-export function setLives(n) { H.lives.forEach((e, i) => e.classList.toggle('gone', i >= n)); }
+export function setLives(n) { H.lives.forEach((e, i) => { if (i >= n && !e.classList.contains('gone')) { drop(e); e.classList.add('gone'); } }); }
+// ---- Juice de la interfaz ----
+const box = (e) => { const g = $('#game').getBoundingClientRect(), r = e.getBoundingClientRect(); return [r.x - g.x + r.width / 2, r.y - g.y + r.height / 2]; };
+function sprite(name, x, y, css, frames, opt) {
+  const e = document.createElement('div'); e.innerHTML = icon(name); e.className = 'sp'; e.style.cssText = `left:${x}px;top:${y}px;${css}`;
+  $('#fly').append(e); e.animate(frames, { fill: 'forwards', ...opt }).onfinish = () => e.remove();
+}
+// Copia que se cae cuando perdés una vida o una estrella
+function drop(el) {
+  if (!save.fx) return;
+  const [x, y] = box(el), heart = !!el.closest('.lives');
+  sprite(heart ? 'heart' : 'star', x, y, `color:${heart ? '#ff4a42' : '#ffd21f'}`, [{ transform: 'scale(1.6)' }, { transform: 'translate(8px,-26px) scale(1.3) rotate(20deg)', offset: 0.25 }, { transform: 'translate(26px,150px) scale(.7) rotate(160deg)', opacity: 0 }], { duration: 750, easing: 'ease-in' });
+}
+// La pizza vuela del anillo al contador
+export function flyPizza(x, y) {
+  if (!save.fx || !H.piz) return;
+  const [tx, ty] = box(H.piz.firstElementChild), dx = tx - x, dy = ty - y;
+  sprite('pizza', x, y, '', [{ transform: 'scale(2.2) rotate(-30deg)' }, { transform: `translate(${dx * 0.35 + 46}px,${dy * 0.45}px) scale(1.9) rotate(140deg)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(1) rotate(360deg)` }], { duration: 430, easing: 'cubic-bezier(.4,0,.8,.6)' });
+}
+export function pow(x, y) { // estallido de historieta en el choque
+  if (!save.fx) return;
+  const e = document.createElement('div'), P = (r, n) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / n) * Math.PI, q = i % 2 ? r * 0.58 : r * (i % 4 ? 1 : 0.84); return `${50 + Math.sin(a) * q},${50 - Math.cos(a) * q}`; }).join(' ');
+  e.className = 'pow'; e.style.cssText = `left:${x}px;top:${y}px`; e.innerHTML = `<svg viewBox="0 0 100 100"><polygon points="${P(49, 11)}" fill="#d3261f"/><polygon points="${P(38, 11)}" fill="#ffd21f"/><polygon points="${P(22, 11)}" fill="#fff6e4"/></svg>`;
+  $('#fly').append(e); e.animate([{ transform: 'scale(.2) rotate(-25deg)' }, { transform: 'scale(1.15) rotate(6deg)', offset: 0.3 }, { transform: 'scale(1) rotate(0)', opacity: 1, offset: 0.65 }, { transform: 'scale(1.3)', opacity: 0 }], { duration: 480 }).onfinish = () => e.remove();
+}
+export function confetti() {
+  if (!save.fx) return;
+  const w = $('#game').clientWidth, h = $('#game').clientHeight, col = ['#ffd21f', '#d3261f', '#2f9a3c', '#fff6e4'];
+  for (let i = 0; i < 46; i++) {
+    const e = document.createElement('div'), x = Math.random() * w, s = 7 + Math.random() * 8, d = (Math.random() - 0.5) * 120;
+    e.className = 'cf'; e.style.cssText = `left:${x}px;width:${s}px;height:${s * 0.6}px;background:${col[i % 4]}`;
+    $('#fly').append(e); e.animate([{ transform: 'translateY(-20px)' }, { transform: `translate(${d}px,${h + 30}px) rotate(${600 + Math.random() * 600}deg) rotateX(900deg)` }], { duration: 1700 + Math.random() * 1600, delay: Math.random() * 700, easing: 'cubic-bezier(.2,.4,.7,1)', fill: 'both' }).onfinish = () => e.remove();
+  }
+}
+// Entra a la partida abriendo un círculo, como en los dibujitos
+export function iris() { if (save.fx) $('#game').animate([{ clipPath: 'circle(0% at 50% 52%)' }, { clipPath: 'circle(18% at 50% 52%)', offset: 0.35 }, { clipPath: 'circle(80% at 50% 52%)' }], { duration: 520, easing: 'ease-in' }); }
+export const allPizzas = () => H.piz?.classList.add('all');
+export const clearFly = () => { $('#fly').innerHTML = ''; };
 export function count(n) { const c = $('#count'); c.innerHTML = n ? `<b>${n}</b>` : ''; }
 export function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }

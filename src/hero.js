@@ -127,6 +127,7 @@ export class Hero {
   }
   // Pizza entera para el menú, o pila de cajas durante el nivel
   showPizza(size = 0.5) { this.clearTray(); const p = pizzaMesh(size); p.position.set(0.05, 0.2, 0.05); this.tray.add(p); this.menuPizza = p; }
+  toss() { if (!(this.flip > 0)) { this.flip = 1; return true; } return false; }
   clearTray() { this.tray.clear(); this.boxes = []; this.menuPizza = null; }
   setBoxes(n) {
     while (this.boxes.length < n) {
@@ -165,7 +166,13 @@ export class Hero {
     this.root.worldToLocal(this.tray.position);
     this.tray.position.y += 0.06;
     this.tray.rotation.set(-this.root.rotation.x * 0.6, pose === 'stand' ? 0 : 0, -this.root.rotation.z * 0.6);
-    if (this.menuPizza) this.menuPizza.rotation.set(0.62, Math.sin(t * 0.8) * 0.4, 0); // inclinada: se ve el queso
+    if (this.menuPizza) { // inclinada: se ve el queso. Al revolearla gira en el aire
+      const was = this.flip || 0; this.flip = Math.max(0, was - dt / 0.8);
+      const k = 1 - this.flip, up = this.flip > 0 ? 4 * k * (1 - k) : 0;
+      this.menuPizza.position.y = 0.2 + up * 0.42; this.menuPizza.rotation.set(0.62 + (this.flip > 0 ? k * 6.283 : 0), Math.sin(t * 0.8) * 0.4, 0);
+      if (was > 0 && !this.flip) { this.squash = 1; this.onCatch?.(); }
+      this.squash = Math.max(0, (this.squash || 0) - dt * 4); this.root.scale.set(1 + this.squash * 0.05, 1 - Math.sin(this.squash * 3.14) * 0.07, 1 + this.squash * 0.05);
+    }
     this.boxes.forEach((b, i) => {
       const s = b.scale.x + (1 - b.scale.x) * Math.min(1, dt * 9);
       b.scale.setScalar(s);
