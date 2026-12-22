@@ -1,0 +1,44 @@
+// Juega los 100 niveles con el piloto automático, repartidos entre varios procesos (usa la mitad de los núcleos).
+// Si el piloto choca en un nivel, prueba otra disposición. Con --revisar solo comprueba lo que ya está en pars.json.
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+
+const engine = resolve('pruebas/.motor.mjs');
+if (isMainThread) {
+  await build({ stdin: { contents: "export * from './src/levels.js'; export * from './herramientas/piloto.mjs';", resolveDir: process.cwd() }, bundle: true, platform: 'node', format: 'esm', outfile: engine });
+  const check = process.argv.includes('--revisar');
+  const old = JSON.parse(readFileSync('src/pars.json', 'utf8'));
+  const res = [];
+  let nextLevel = 0;
+  await Promise.all(Array.from({ length: Math.max(2, availableParallelism() >> 1) }, () => new Promise((ok, fail) => {
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { check, old } });
+    const feed = () => (nextLevel < 100 ? w.postMessage(nextLevel++) : w.postMessage(null));
+    w.on('message', (r) => { if (r) res[r.n] = r; feed(); });
+    w.on('error', fail); w.on('exit', ok);
+  })));
+  const bad = res.filter((r) => !r.pick).map((r) => r.n + 1);
+  console.log(res.map((r) => `${r.n + 1}:${r.tries}i/${r.pick?.par ?? '-'}s`).join('  '));
+  console.log('sin solución:', bad.length ? bad.join(', ') : 'ninguno');
+  if (!check) writeFileSync('src/pars.json', JSON.stringify(res.map((r) => r.pick || { a: 0, par: 60 })));
+  process.exit(bad.length ? 1 : 0);
+} else {
+  const { makeLayout, autopilot } = await import(pathToFileURL(engine));
+  parentPort.on('message', (n) => {
+    if (n === null) return process.exit(0);
+    let pick = null, tries = 0;
+    const list = workerData.check ? [workerData.old[n].a] : Array.from({ length: 40 }, (_, i) => i);
+    for (const a of list) {
+      tries++;
+      const lv = makeLayout(n, a);
+      if (!lv) continue;
+      const { sim } = autopilot(lv, 200);
+      if (sim.phase === 'done' && sim.crashes === 0) { pick = { a, par: Math.round(sim.t * 10) / 10 }; break; }
+    }
+    parentPort.postMessage({ n, pick, tries });
+  });
+  parentPort.postMessage(null);
+}

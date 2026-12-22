@@ -1,0 +1,22 @@
+# Capitán Muzza — un solo nombre para cada cosa
+
+Propuesta del 2026-12-22, falta que Lutte la confirme.
+
+| Nombre | Qué es | No usar |
+|---|---|---|
+| Capitán Muzza | El héroe | superhéroe, personaje |
+| pizza | Lo que se junta en los anillos | caja, pedido |
+| anillo | Aro con una pizza adentro | aro, círculo |
+| pizzería | Donde se entregan las pizzas | local, meta |
+| nivel | Cada una de las 100 partidas | etapa, misión |
+| Nivel del día | Un nivel al azar por fecha, igual para todos | desafío diario |
+| vida | Se pierde 1 por choque; hay 3 | corazón |
+| puntos | Lo que ordena el ranking | puntaje, score |
+| estrella | De 1 a 3 por nivel, según el calor | medalla |
+| calor | Barra de arriba: baja con el tiempo | temperatura |
+| sombra | Repetición de una partida guardada | fantasma |
+| Carrera | Dos jugadores en el mismo nivel | duelo, versus |
+| código | 4 letras para encontrarse en Carrera | sala, PIN |
+| Sensibilidad | Cuánto responde el joystick cerca del centro | velocidad, precisión |
+| Opciones | Sonido, música y joystick | ajustes, configuración |
+| Perdiste | Final sin vidas, o llegar segundo | Game Over |

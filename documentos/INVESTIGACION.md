@@ -1,0 +1,35 @@
+# Capitán Muzza — investigación
+
+Lo más nuevo va arriba. [V] = fecha verificada. [M] = fecha sin verificar.
+
+## 2026-12-22 · ¿Cómo se corrige fino con el joystick sin perder las curvas cerradas?
+- **Curva en vez de respuesta pareja.** Qureshi: la interpolación lineal arruina los movimientos chicos cerca del centro; usa una curva cuadrática y zona muerta de 0,1. Por eso acá el valor se eleva a 1,75 por defecto y la punta sigue dando el giro máximo. https://www.gamedeveloper.com/design/punity-and-controller-support-getting-thumbsticks-to-feel-good (2015) [V]
+- **La curva empieza baja y sube.** Lo mismo describe Juckett para la sensibilidad en INVERSUS. https://www.gamedeveloper.com/design/interpreting-analog-sticks-in-inversus (2016) [V]
+- **Al salir de la zona muerta no hay salto.** Sutphin: hay que reescalar desde el borde. Ya estaba hecho así. https://www.gamedeveloper.com/disciplines/doing-thumbstick-dead-zones-right (2013) [V]
+- **Slider de sensibilidad en Opciones y en la pausa.** Pedido de Lutte; también lo recomienda "Include an option to adjust the sensitivity of controls". https://gameaccessibilityguidelines.com/full-list/ (2012) [M]
+- Decisión propia, sin fuente: el slider cambia la curva y no el giro máximo, para que todos los niveles se puedan terminar con cualquier valor. Exponente de 2,5 a 1. El recorrido del dedo pasó de 51 a 64 px.
+
+## 2026-12-22 · ¿Cómo tienen que ser el control, la interfaz y los niveles?
+
+### Control
+- **El joystick marca el ángulo de subida, no la velocidad de subida.** Al soltarlo, el héroe vuela derecho. Teather y MacKenzie compararon control por posición y por velocidad en juegos táctiles: por posición se llegó más lejos (nivel 5,7 contra 4,6). El giro queda por velocidad porque la isla se recorre en 360 grados (decisión propia). https://www.yorku.ca/mack/ie2014.html (2014) [V]
+- **El joystick salta al lado que tocás y se queda ahí.** Pedido de Lutte. Lo respalda Hoober: 49 % usa el celular con una mano, de ellos 67 % con el pulgar derecho y 33 % con el izquierdo, y cambian de agarre muy seguido. https://www.uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php (2013) [V]
+- **Invertir el eje vertical está en Opciones y también en la pausa.** Hay gente que no puede reentrenar ese reflejo. https://www.gamedeveloper.com/design/your-first-person-game-needs-an-invert-y-option (2015) [V]
+- **Ayuda suave para embocar el anillo.** "Include assist modes such as auto-aim and assisted steering". https://gameaccessibilityguidelines.com/full-list/ (2012) [M]
+
+### Anillos: qué hizo mal Superman 64
+- Las críticas de 1999 hablan de mandos que no responden y de anillos repetidos sin sentido. Por eso acá el control responde en el momento, errar un anillo no hace perder, los anillos llevan la pizza que hay que buscar y cada isla cambia el obstáculo. Resumen con las reseñas originales: https://en.wikipedia.org/wiki/Superman_64 (reseñas de 1999; la página es posterior a 2022, sirve solo de índice) [M]
+
+### Interfaz
+- **Un solo botón de color fuerte por pantalla.** Como máximo 2 colores primarios y 2 elementos grandes. Rojo = lo que vas a tocar. Amarillo = a dónde ir. La ciudad va apagada. https://www.nngroup.com/articles/visual-hierarchy-ux-definition/ (2021) [V]
+- **Íconos sin texto.** Pedido de Lutte. Ojo: NN/g dice que casi ningún ícono es universal y recomienda etiqueta visible. Para compensar hay solo 3 íconos en el menú, cada pantalla abre con su nombre y todos tienen etiqueta para lectores de pantalla. https://www.nngroup.com/articles/icon-usability/ (2014) [V]
+- **El color nunca es la única señal.** El peligro se mueve, titila o tiene rayas; el anillo que sigue late y lleva ícono y flecha. https://gameaccessibilityguidelines.com/full-list/ (2012) [M]
+
+### Niveles
+- **Cada isla de 10 niveles: enseñar, complicar, dar vuelta, demostrar.** Es la estructura que cuenta Koichi Hayashida. Nivel 1 de la isla: la mecánica en su versión simple. 2 a 4: más seguido. 5 a 7: variante. 8 a 10: combinada con las anteriores. https://www.gamedeveloper.com/design/the-structure-of-fun-learning-from-i-super-mario-3d-land-i-s-director (2012) [V]
+
+### Decisiones propias, sin fuente
+- 3 vidas. Al chocar, el héroe retrocede 1,4 segundos por su propio camino.
+- El tiempo es el calor de la pizza. Fría se entrega igual, pero suma menos.
+- Puntos: 100 por pizza, hasta 1000 por calor y 150 por vida.
+- En la carrera no se pierden vidas: chocar solo cuesta tiempo.

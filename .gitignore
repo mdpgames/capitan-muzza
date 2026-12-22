@@ -1,0 +1,6 @@
+node_modules/
+.claude/
+pruebas/capturas/
+pruebas/.motor.mjs
+# Copia local para abrir con doble clic; la publicada es index.html
+CapitanMuzza.html
