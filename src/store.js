@@ -1,6 +1,6 @@
 // Todo se guarda en el teléfono hasta que haya servidor
 const KEY = 'capitan-muzza-1';
-const base = { unlocked: 0, stars: {}, best: {}, tracks: {}, day: {}, invert: false, sens: 0.5, sound: true, music: true, side: 0, seen: false };
+const base = { unlocked: 0, stars: {}, best: {}, tracks: {}, day: {}, invert: false, sens: 0.5, sound: true, music: true, joyX: 0.5, seen: false };
 let data = { ...base };
 try { data = { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* datos rotos: arranca de cero */ }
 export const save = data;

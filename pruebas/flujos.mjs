@@ -14,7 +14,7 @@ await Promise.all([
     await shot(p, 'cuenta'); await p.waitForFunction(() => CM.state === 'fly');
     const stickX = () => p.evaluate(() => { const r = document.querySelector('#stick').getBoundingClientRect(); return r.x + r.width / 2; });
     const st = () => p.evaluate(() => ({ y: CM.game.sim.y, yaw: CM.game.sim.yaw, pitch: CM.game.sim.pitch }));
-    await touch(p, 'touchStart', 320, 700); ok('salta a la derecha', (await stickX()) > 290, await stickX());
+    await touch(p, 'touchStart', 320, 700); ok('salta a la derecha', Math.abs((await stickX()) - 320) < 1, await stickX());
     await touch(p, 'touchMove', 320, 640); await p.waitForTimeout(500); const a = await st(); ok('arriba sube', a.pitch > 0.4, a.pitch.toFixed(2)); await shot(p, 'derecha');
     await touch(p, 'touchEnd'); ok('se queda a la derecha', (await stickX()) > 290);
     await touch(p, 'touchStart', 70, 700); ok('salta a la izquierda', (await stickX()) < 100);

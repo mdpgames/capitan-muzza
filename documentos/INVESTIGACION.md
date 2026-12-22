@@ -2,6 +2,10 @@
 
 Lo más nuevo va arriba. [V] = fecha verificada. [M] = fecha sin verificar.
 
+## 2026-12-22 · ¿Cómo se ve que el joystick responde si el pulgar lo tapa?
+- **La información va donde el dedo no tapa.** Vogel y Baudisch: el dedo oculta el objetivo y eso causa errores; su técnica muestra lo tapado al costado. Por eso acá una flecha crema sale por afuera de la base, más intensa cuanto más empujás. No es amarilla para no confundirla con la que señala la próxima pizza. https://projects.csail.mit.edu/hci-reading/papers/chi2007-vogel.pdf (CHI 2007) [V]
+- **La base aparece exactamente donde se apoya el dedo.** Pedido de Lutte; coincide con Hoober (2013): el agarre cambia todo el tiempo.
+
 ## 2026-12-22 · ¿Cómo se corrige fino con el joystick sin perder las curvas cerradas?
 - **Curva en vez de respuesta pareja.** Qureshi: la interpolación lineal arruina los movimientos chicos cerca del centro; usa una curva cuadrática y zona muerta de 0,1. Por eso acá el valor se eleva a 1,75 por defecto y la punta sigue dando el giro máximo. https://www.gamedeveloper.com/design/punity-and-controller-support-getting-thumbsticks-to-feel-good (2015) [V]
 - **La curva empieza baja y sube.** Lo mismo describe Juckett para la sensibilidad en INVERSUS. https://www.gamedeveloper.com/design/interpreting-analog-sticks-in-inversus (2016) [V]

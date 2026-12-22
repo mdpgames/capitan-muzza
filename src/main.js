@@ -73,7 +73,7 @@ function startGame(n, mode, { ghost = null } = {}) {
   ui.show(''); ui.hud(level.rings.length, { duel: mode === Mode.DUEL });
   ui.setHeat(1);
   $('#zone').hidden = false; joy.release(); joy.used = false;
-  $('#hint').hidden = save.seen; if (!save.seen) { joy.side = 0; joy.rest(); }
+  $('#hint').hidden = save.seen; if (!save.seen) { joy.at = 0.5; joy.rest(); }
   audio.setIntense(true);
   state = State.COUNT;
 }
