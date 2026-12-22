@@ -152,7 +152,23 @@ function buildOverlay(kind, o, y, d, rng, out) {
   else if (kind === P.STORM) add(Hazard.STORM, { y: y + 15, spots: [[0, 0]], period: 3.6, duty: 0.24, step: 0 }, 8);
 }
 
+// La primera isla es una muestra: cada nivel trae su propia gracia, en versión fácil.
+const EARLY = [
+  [P.OPEN, P.OPEN, P.HOLE, P.OPEN],
+  [P.ARCH, P.OPEN, P.ARCH, P.ARCH],
+  [P.OPEN, P.PIGEON, P.HOLE, P.PIGEON],
+  [P.BALLOON, P.SLALOM, P.BALLOON, P.OPEN],
+  [P.CRANE, P.OPEN, P.CRANE, P.ARCH, P.HOLE],
+  [P.WINDMILL, P.OPEN, P.WINDMILL, P.PIGEON, P.WINDMILL],
+  [P.WIND, P.HOLE, P.WIND, P.OPEN, P.BALLOON],
+  [P.PIGEON, P.SLALOM, P.PIGEON, P.ARCH, P.PIGEON],
+  [P.HOLE, P.CRANE, P.HOLE, P.SLALOM, P.HOLE, P.ARCH],
+  [P.WINDMILL, P.PIGEON, P.CRANE, P.BALLOON, P.WIND, P.ARCH, P.HOLE],
+];
+// Densidad y altura de la ciudad en cada uno
+const EARLY_CITY = [[0.5, 1], [0.32, 0.5], [0.72, 1.3], [0.42, 0.7], [0.7, 1.9], [0.3, 0.6], [0.6, 1.3], [0.55, 0.8], [0.35, 1.1], [0.75, 2]];
 function choosePieces(n, rng) {
+  if (n < 10) return EARLY[n].map((kind) => ({ kind, twist: n === 8 && kind === P.HOLE, overlay: null }));
   const isl = Math.floor(n / 10), i = n % 10, { main } = ISLANDS[isl];
   const known = [P.OPEN, P.SLALOM];
   for (let k = 0; k < isl; k++) known.push(...ISLANDS[k].main);
@@ -161,7 +177,6 @@ function choosePieces(n, rng) {
   for (let k = 0; k < count; k++) {
     const useMain = i === 0 ? k % 2 === 0 || isl > 0 : rng.next() < (i < 4 ? 0.6 : 0.5);
     let kind = useMain ? main[(k + i) % main.length] : rng.pick(known);
-    if (n === 0) kind = [P.OPEN, P.OPEN, P.HOLE, P.OPEN][k];
     const twist = i >= 4 && rng.next() < 0.35 + i * 0.05;
     const canStack = isl > 0 && i >= 7 && kind !== P.PIGEON && k > 0;
     const pool = OVERLAYS.filter((v) => v !== kind && (known.includes(v) || main.includes(v)));
@@ -226,8 +241,9 @@ function segDist(x, z, ax, az, bx, bz) {
 
 function addCity(n, d, isl, radius, spots, start, rng, out) {
   const pitch = 27, texes = ['f0', 'f1', 'f2', 'f3'];
-  const dense = [0.6, 0.55, 0.3, 0.5, 0.4, 0.72, 0.45, 0.6, 0.72, 0.62][isl];
-  const tallest = 16 + d * 26;
+  const [ed, eh] = EARLY_CITY[n] || [0, 1];
+  const dense = ed || [0.6, 0.55, 0.3, 0.5, 0.4, 0.72, 0.45, 0.6, 0.72, 0.62][isl];
+  const tallest = (16 + d * 26) * eh;
   for (let gx = -8; gx <= 8; gx++) for (let gz = -8; gz <= 8; gz++) {
     const x = gx * pitch, z = gz * pitch, dc = Math.hypot(x, z);
     if (dc > radius - 16 || rng.next() > dense) continue;

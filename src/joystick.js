@@ -8,7 +8,7 @@ export const curve = (v, sens) => Math.sign(v) * Math.abs(v) ** (2.5 - 1.5 * sen
 
 export class Joystick {
   constructor(zone, el) {
-    this.zone = zone; this.el = el; this.knob = el.querySelector('i'); this.rim = el.querySelector('u');
+    this.zone = zone; this.el = el; this.knob = el.querySelector('i');
     this.x = 0; this.y = 0; this.id = null; this.keys = new Set(); this.used = false;
     this.at = save.joyX; // dónde descansa, de 0 (izquierda) a 1 (derecha)
     zone.addEventListener('pointerdown', (e) => {
@@ -65,12 +65,9 @@ export class Joystick {
     this.draw(nx, ny);
   }
   draw(nx = 0, ny = 0) {
-    const r = this.size()[2], n = Math.hypot(nx, ny);
+    const r = this.size()[2];
     this.el.style.transform = `translate(${this.cx}px,${this.cy}px) translate(-50%,-50%)`;
     this.knob.style.transform = `translate(-50%,-50%) translate(${nx * r}px,${ny * r}px)`;
-    // El pulgar tapa la perilla: la marca del borde muestra para dónde y cuánto empujás
-    this.rim.style.transform = `rotate(${Math.atan2(ny, nx)}rad)`;
-    this.rim.style.opacity = n < 0.08 ? 0 : 0.35 + 0.65 * n;
   }
   // Devuelve [giro, subida]; invertir solo cambia lo vertical
   read() {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadTextures, TEX, skyTexture } from './textures.js';
 import { Hero } from './hero.js';
 import { World } from './world.js';
-import { Sim, Phase, Ev, STEP, heatAt, result, ringPos, trackAt, wrap } from './sim.js';
+import { Sim, Phase, Ev, STEP, heatAt, coldAt, result, ringPos, trackAt, trackFits, trackTime, pizzaTimes, wrap } from './sim.js';
 import { getLevel, LEVELS, dayKey } from './levels.js';
 import { hashText } from './rng.js';
 import { frontOf, toWorld } from './hazards.js';
@@ -62,16 +62,19 @@ function drawMenu(dt, t) {
 }
 
 // ---- Partida ----
-function startGame(n, mode, { ghost = null } = {}) {
+function startGame(n, mode, { ghost = save.tracks[n] } = {}) {
   endGame();
-  const level = getLevel(n), world = new World(level);
+  const level = getLevel(n);
+  // Al rejugar vuela tu recorrido más rápido
+  if (mode === Mode.DUEL || !trackFits(level, ghost)) ghost = null;
+  const world = new World(level);
   scene = new THREE.Scene(); scene.fog = world.fog; scene.background = new THREE.Color(world.theme.fog);
   scene.add(world.root);
   const hero = new Hero(); hero.setPose('fly', 1); scene.add(hero.root);
-  game = { n, mode, level, world, hero, sim: new Sim(level, { endless: mode === Mode.DUEL }), acc: 0, count: 3.2, shown: 4, camYaw: level.start.yaw, roll: 0, shake: 0, endT: 0, ghost: null, ghostTrack: ghost, hinted: false, day: mode === Mode.DAY ? dayKey() : null, look: new THREE.Vector3(), camPos: null };
+  game = { n, mode, level, world, hero, sim: new Sim(level, { endless: mode === Mode.DUEL }), acc: 0, count: 3.2, shown: 4, camYaw: level.start.yaw, roll: 0, shake: 0, endT: 0, ghost: null, ghostTrack: ghost, ghostPizzas: ghost ? pizzaTimes(level, ghost) : [], hinted: false, day: mode === Mode.DAY ? dayKey() : null, look: new THREE.Vector3(), camPos: null };
   if (ghost || mode === Mode.DUEL) { game.ghost = new Hero({ ghost: '#a5ecff' }); game.ghost.setPose('fly', 1); scene.add(game.ghost.root); }
   ui.show(''); ui.hud(level.rings.length, { duel: mode === Mode.DUEL });
-  ui.setHeat(1);
+  ui.setTime(1, coldAt(level));
   $('#zone').hidden = false; joy.release(); joy.used = false;
   $('#hint').hidden = save.seen; if (!save.seen) { joy.at = 0.5; joy.rest(); }
   audio.setIntense(true);
@@ -92,7 +95,7 @@ function handleEvents() {
     if (e.type === Ev.PIZZA) {
       const p = ringPos(game.level.rings[e.i], sim.t);
       world.burst(p[0], p[1], p[2], ['#ffd21f', '#fff6e4', '#d3261f'], 22, 13);
-      game.hero.setBoxes(e.count); ui.setPizzas(e.count); play.pizza(e.count - 1); navigator.vibrate?.(18);
+      game.hero.setBoxes(e.count); ui.setPizzas(e.count); if (game.ghostPizzas[e.count - 1]) ui.setGap(sim.t - game.ghostPizzas[e.count - 1]); play.pizza(e.count - 1); navigator.vibrate?.(18);
     } else if (e.type === Ev.ALL) play.all();
     else if (e.type === Ev.CRASH) {
       world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#ff8a1f', '#6a6a70'], 24, 14);
@@ -113,9 +116,10 @@ function finish() {
     game.after = duelResult;
     return;
   }
-  const r = result(sim), rival = game.ghostTrack ? sim.t < (game.ghostTrack.length / 5 - 1) / 10 : null;
-  const best = addResult(n, r, sim.track, game.day);
-  game.after = () => ui.win({ r, n, best, day: !!game.day, rival });
+  const r = result(sim), gap = game.ghostTrack ? sim.t - trackTime(game.ghostTrack) : null, rival = gap == null ? null : gap < 0;
+  const old = trackFits(game.level, save.tracks[n]) ? trackTime(save.tracks[n]) : Infinity;
+  const best = addResult(n, r, sim.track, game.day, sim.t < old);
+  game.after = () => ui.win({ r, n, best, day: !!game.day, rival, gap });
 }
 
 function step(dt) {
@@ -132,7 +136,7 @@ function step(dt) {
     while (g.acc >= STEP && (sim.phase === Phase.FLY || sim.phase === Phase.CRASH)) { g.acc -= STEP; g.px = sim.x; g.py = sim.y; g.pz = sim.z; sim.step(ix, iy); }
     handleEvents();
     if (!game) return;
-    ui.setHeat(heatAt(g.level, sim.t));
+    if (sim.phase !== Phase.DONE) ui.setTime(heatAt(g.level, sim.t), coldAt(g.level) - sim.t);
     if (!save.seen && joy.used && sim.t > 0.3) { $('#hint').hidden = true; save.seen = true; persist(); }
     if (g.mode === Mode.DUEL && link && sim.t - (g.sent || 0) > 0.1) { g.sent = sim.t; link.send({ t: 'pos', p: [sim.x, sim.y, sim.z, sim.yaw, sim.pitch].map((v) => Math.round(v * 100) / 100), c: sim.count }); }
   }
@@ -213,7 +217,7 @@ function drawMark() {
   const front = V.z < -1, vx = V.x, vy = V.y;
   V.applyMatrix4(camera.projectionMatrix);
   const mx = 0.8, my = 0.6; let x = V.x, y = V.y, off = false;
-  if (!front || Math.abs(x) > mx || y > my + 0.1 || y < -my) {
+  if (!front || Math.abs(x) > mx || y > 0.56 || y < -my) {
     off = true;
     if (!front) { x = vx; y = vy * 0.5; }
     const s = 1 / Math.max(Math.abs(x) / mx, Math.abs(y) / my, 1e-4);
@@ -277,7 +281,7 @@ function action(a, v, el) {
     case 'play': return startGame(save.unlocked, Mode.LEVEL);
     case 'level': return startGame(+v, Mode.LEVEL);
     case 'next': return startGame(Math.min(LEVELS - 1, game.n + 1), Mode.LEVEL);
-    case 'again': return startGame(game.n, game.mode, { ghost: game.ghostTrack && save.day.row ? save.day.row.track : null });
+    case 'again': return startGame(game.n, game.mode);
     case 'playday': return startGame(dayLevel(), Mode.DAY);
     case 'ghost': return startGame(dayLevel(), Mode.DAY, { ghost: save.day.row.track });
     case 'menu': case 'home': return toMenu();

@@ -54,6 +54,8 @@ export const play = {
   crash: () => { const t = ctx.currentTime; hiss(t, 0.45, 0.8, 900); tone(170, t, 0.4, 'sawtooth', 0.3, sfx, 0.3); },
   win: () => [0, 4, 7, 12, 7, 12, 16, 19].forEach((s, i) => { tone(N(67 + s), ctx.currentTime + i * 0.11, 0.3, 'square', 0.16); tone(N(55 + s), ctx.currentTime + i * 0.11, 0.3, 'triangle', 0.22); }),
   lose: () => [7, 5, 3, 0].forEach((s, i) => tone(N(57 + s), ctx.currentTime + i * 0.2, 0.35, 'triangle', 0.35)),
+  tick: () => tone(1050, ctx.currentTime, 0.06, 'square', 0.12),
+  starOff: () => { tone(N(64), ctx.currentTime, 0.14, 'triangle', 0.35); tone(N(59), ctx.currentTime + 0.12, 0.25, 'triangle', 0.35); },
   star: (i) => tone(N(76 + i * 4), ctx.currentTime, 0.35, 'square', 0.16),
   thunder: () => hiss(ctx.currentTime, 0.9, 0.35, 500),
 };

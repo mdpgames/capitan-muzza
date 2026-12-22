@@ -9,7 +9,15 @@ export function skyTexture() {
   t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(4, 1.9); t.offset.set(0, -0.42); t.needsUpdate = true;
   return t;
 }
+// Nieve: ruido claro hecho en el momento
+function snowTexture() {
+  const n = 32, d = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { const v = 226 + ((i * 7919 + (i >> 5) * 104729) % 23); d.set([v, v + 3, 255, 255], i * 4); }
+  const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+  return t;
+}
 export function loadTextures() {
+  TEX.snow = snowTexture();
   return Promise.all(Object.entries(FILES).map(([name, url]) => new Promise((ok, fail) => {
     const img = new Image();
     img.onload = () => {

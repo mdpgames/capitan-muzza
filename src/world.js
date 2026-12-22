@@ -4,6 +4,7 @@ import { Mesher, C, vertexMat } from './psx.js';
 import { TEX, skyTexture } from './textures.js';
 import { pizzaMesh } from './hero.js';
 import { makeRng } from './rng.js';
+import { themeFor, addLandmark, addWeather } from './moods.js';
 import { ringPos, RING_R } from './sim.js';
 import { Hazard, toWorld, rightOf, pulse, craneAngle, bladeAngle, balloonPos, laserY, pressGap, dronePos } from './hazards.js';
 
@@ -25,7 +26,7 @@ const RED = C('#e8322a'), GOLD = '#ffd21f', WHITE = C('#ffffff');
 export class World {
   constructor(level) {
     this.level = level;
-    this.theme = THEMES[level.id];
+    this.theme = themeFor(THEMES[level.id], level);
     this.root = new THREE.Group();
     this.buckets = {};
     this.updaters = [];
@@ -44,6 +45,7 @@ export class World {
     level.hazards.forEach((h) => this.hazard(h));
     this.rings = level.rings.map((r) => this.ring(r));
     this.goal = this.goalRing();
+    addLandmark(this); addWeather(this);
     this.particles();
   }
   b(tex) { return (this.buckets[tex] ||= new Mesher()); }
@@ -58,6 +60,10 @@ export class World {
     // Cilindro con el panorama de Codex y una tapa del mismo color
     const g = new THREE.SphereGeometry(420, 16, 10), tex = skyTexture();
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, color: this.theme.sky, side: THREE.BackSide, fog: false, depthWrite: false }));
+    // El panorama es celeste: cuanto más color tiene el cielo del nivel, más se usa solo su claridad (si no, el naranja sale verde)
+    const c = m.material.color, top = Math.max(c.r, c.g, c.b), own = Math.min(1, ((top - Math.min(c.r, c.g, c.b)) / top) * 2).toFixed(3);
+    m.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `vec4 sk = texture2D(map, vMapUv); float lum = dot(sk.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb *= mix(sk.rgb, vec3(0.35 + 0.75 * lum), ${own});`); };
+    m.material.customProgramCacheKey = () => 'cielo' + own;
     m.renderOrder = -10; m.frustumCulled = false;
     this.skyMesh = m; this.root.add(m);
   }
@@ -112,7 +118,7 @@ export class World {
     const { radius: R, boxes, id, goal } = this.level, m = this.b('plain');
     const free = (x, z, r) => !boxes.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hx, b.hz) + r) && Math.hypot(goal.x - x, goal.z - z) > 14;
     const onRoad = (v) => Math.abs(((((v - 13.5) % 27) + 27) % 27) - 0) < 5 || Math.abs((((v - 13.5) % 27) + 27) % 27 - 27) < 5;
-    const greens = id === 'tormenta' ? ['#3c5b45', '#486b4c'] : id === 'noche' ? ['#2b4a6a', '#35417a'] : ['#5f9a58', '#74ab5e', '#4f8a5c'];
+    const greens = id === 'tormenta' ? ['#3c5b45', '#486b4c'] : id === 'noche' ? ['#2b4a6a', '#35417a'] : this.theme.trees;
     for (let i = 0; i < 170; i++) {
       const a = rng.range(0, 6.283), r = Math.sqrt(rng.next()) * (R - 14), x = Math.sin(a) * r, z = Math.cos(a) * r;
       if (!free(x, z, 2)) continue;
@@ -148,7 +154,7 @@ export class World {
   }
   building(b) {
     const T = this.theme, tint = C(T.tint), [x, y, z] = [b.x, b.y, b.z];
-    const put = (tex, tile, top = 'roof') => {
+    const put = (tex, tile, top = T.roof || 'roof') => {
       this.b(tex).box(x, y, z, b.hx, b.hy, b.hz, b.yaw, tint, tile, 'sides');
       this.b(top).box(x, y, z, b.hx, b.hy, b.hz, b.yaw, tint, 12, y - b.hy > 0.5 ? 'top bottom' : 'top');
     };
@@ -186,7 +192,7 @@ export class World {
         // Remate de azotea: que no todas las cajas se vean iguales
         const k = Math.abs(Math.sin(x * 12.9 + z * 78.2)), m = this.b('plain'), top = b.hy * 2;
         if (tex === 'fPastel' || tex === 'fPink') {
-          const c = C('#a86a58').multiply(tint), h = 3.2, w = b.hx + 0.6, d = b.hz + 0.6;
+          const c = T.roof ? C('#eef4fa') : C('#a86a58').multiply(tint), h = 3.2, w = b.hx + 0.6, d = b.hz + 0.6;
           m.quad([x - w, top, z + d], [x + w, top, z + d], [x + w, top + h, z], [x - w, top + h, z], c);
           m.quad([x + w, top, z - d], [x - w, top, z - d], [x - w, top + h, z], [x + w, top + h, z], c);
           m.tri([x + w, top, z + d], [x + w, top, z - d], [x + w, top + h, z], C('#d9c4ae').multiply(tint)); m.tri([x - w, top, z - d], [x - w, top, z + d], [x - w, top + h, z], C('#d9c4ae').multiply(tint));
@@ -371,6 +377,7 @@ export class World {
   }
   update(t, dt, sim, cam) {
     for (const f of this.updaters) f(t);
+    this.weatherTick?.(t, cam);
     this.lamp.position.copy(cam.position); cam.getWorldDirection(this.lamp.target.position).add(cam.position);
     this.skyMesh.position.copy(cam.position);
     this.skyMesh.position.y *= 0.6;

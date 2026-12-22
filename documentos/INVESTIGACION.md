@@ -2,6 +2,20 @@
 
 Lo más nuevo va arriba. [V] = fecha verificada. [M] = fecha sin verificar.
 
+## 2026-12-22 · Temporizador, niveles iguales y sombra propia
+**¿Cómo se nota el tiempo sin dejar de mirar el vuelo?**
+- Tilford: de reojo se percibe tamaño, contraste claro/oscuro y movimiento, y casi nada de forma ni de color. Una barra se sigue mejor que los dígitos, y lo amontonado se pierde. Por eso acá: segundos grandes, barra clara sobre fondo oscuro y latido en los últimos 10 segundos. Las pizzas bajan a su propio renglón. https://gamedeveloper.com/design/perceiving-without-looking-designing-huds-for-peripheral-vision (2016) [V]
+- Las tres estrellas sobre la barra, que se apagan al pasar su marca: decisión propia, sin fuente.
+
+**¿Cómo se diferencian los primeros niveles?**
+- Taylor: cada nivel presenta una mecánica nueva o le da una vuelta a una conocida, y un lugar único lo hace memorable. Por eso cada uno de los 10 primeros tiene su obstáculo, colores, clima y monumento. https://www.gamedeveloper.com/design/ten-principles-of-good-level-design-part-1- (2013) [V]
+- Wilson: los monumentos ayudan a ubicarse. Por eso hay uno grande en el mar, visible al arrancar. https://gamedeveloper.com/design/level-design-tricks-of-the-trade (2018) [V]
+
+**¿Cómo se compite contra uno mismo?**
+- La sombra translúcida del mejor recorrido es una convención de los juegos de carreras, pero no pude verificar un artículo con fecha que mida su efecto [M]. Que la sombra sea el recorrido más rápido (no el de más puntos) sale del pedido de Lutte.
+
+**Flecha del joystick:** quitada. Lutte la leyó como una indicación a seguir. Pesa más esa prueba real que lo deducido de Vogel y Baudisch.
+
 ## 2026-12-22 · ¿Cómo se ve que el joystick responde si el pulgar lo tapa?
 - **La información va donde el dedo no tapa.** Vogel y Baudisch: el dedo oculta el objetivo y eso causa errores; su técnica muestra lo tapado al costado. Por eso acá una flecha crema sale por afuera de la base, más intensa cuanto más empujás. No es amarilla para no confundirla con la que señala la próxima pizza. https://projects.csail.mit.edu/hci-reading/papers/chi2007-vogel.pdf (CHI 2007) [V]
 - **La base aparece exactamente donde se apoya el dedo.** Pedido de Lutte; coincide con Hoober (2013): el agarre cambia todo el tiempo.

@@ -4,6 +4,9 @@ import { save, persist } from './store.js';
 import { LEVELS, dayKey } from './levels.js';
 import { play, setAudio } from './audio.js';
 import { cleanCode } from './net.js';
+import { STAR_HEAT } from './sim.js';
+
+const STAR_AT = [0.03, ...STAR_HEAT];
 
 const I = {
   play: '<path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>',
@@ -17,14 +20,14 @@ const I = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>', ghost: '<path d="M5 21V11a7 7 0 0114 0v10l-3-2-2 2-2-2-2 2-2-2z"/><path d="M9.500 10.500v1.500M14.500 10.500v1.500"/>',
   star: '<path d="M12 2.500l3 6.300 6.900.9-5 4.800 1.200 6.900L12 18l-6.100 3.400 1.200-6.900-5-4.800 6.900-.9z" fill="currentColor" stroke-linejoin="round"/>',
   heart: '<path d="M12 21C5 15.500 2.500 12 2.500 8.500a5 5 0 019.500-2 5 5 0 019.500 2C21.500 12 19 15.500 12 21z" fill="currentColor"/>',
-  flame: '<path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-4 2.500-7 2 1 2.500 2.500 2.500 4C12.500 9 13 5 12 2z" fill="currentColor" stroke="none"/>',
+  clock: '<circle cx="12" cy="13.500" r="8.500"/><path d="M12 8.500v5l3 2M9.500 2h5M12 2v3"/>', snow: '<path d="M12 2v20M3.500 7l17 10M20.500 7l-17 10M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>',
   pizza: '<path d="M2.500 6C8 2.500 16 2.500 21.500 6L12 22z" fill="#ffd21f" stroke="#c9762c" stroke-width="2"/><circle cx="9.500" cy="9" r="1.800" fill="#d3261f" stroke="none"/><circle cx="14.500" cy="9.500" r="1.800" fill="#d3261f" stroke="none"/><circle cx="12" cy="14" r="1.700" fill="#d3261f" stroke="none"/>',
   shop: '<path d="M3 9l2-6h14l2 6zM5 9v12h14V9" fill="#fff6e4" stroke="#d3261f"/><path d="M10 21v-7h4v7z" fill="#d3261f" stroke="none"/>',
 };
 export const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const btn = (act, ic, label, cls = '') => `<button class="b ${cls}" data-a="${act}" aria-label="${label}">${icon(ic)}</button>`;
 const stars = (n, cls = '') => `<span class="stars ${cls}">${[0, 1, 2].map((k) => icon('star', k < n ? 'on' : '')).join('')}</span>`;
-export const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor((t * 10) % 10)}`;
+export const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')},${Math.floor((t * 10) % 10)}`;
 
 const $ = (s) => document.querySelector(s);
 let act = () => {};
@@ -84,9 +87,10 @@ export function onSetting(a, v) {
   persist();
   const s = $('.set'); if (s) s.outerHTML = settingsRows();
 }
-export function win({ r, n, best, day: isDay, rival }) {
+export function win({ r, n, best, day: isDay, rival, gap }) {
   const verdict = rival == null ? '' : `<h2>${rival ? '¡Le ganaste a tu sombra!' : 'Tu sombra llegó antes'}</h2>`;
   show(`<div class="card low">${verdict || '<h2>¡Pizzas entregadas!</h2>'}${stars(0, 'big')}<p class="pts"><b>0</b> puntos${best ? '<em>Tu récord</em>' : ''}</p>
+    <p class="took">${icon('clock')}${time(r.time)}${gap == null ? '' : `<em class="${gap > 0 ? 'slow' : ''}">${gapText(gap)}</em>`}</p>
     <div class="acts">${btn(isDay ? 'day' : 'home', isDay ? 'back' : 'home', isDay ? 'Volver al ranking' : 'Salir')}${isDay || n >= LEVELS - 1 ? '' : btn('again', 'again', 'Jugar de nuevo')}<button class="b main" data-a="${isDay || n >= LEVELS - 1 ? 'again' : 'next'}" aria-label="${isDay ? 'Jugar de nuevo' : 'Siguiente nivel'}">${icon(isDay || n >= LEVELS - 1 ? 'again' : 'play')}</button></div></div>`, 'over');
   const list = document.querySelectorAll('.stars.big .i');
   for (let i = 0; i < r.stars; i++) setTimeout(() => { list[i]?.classList.add('on', 'pop'); play.star(i); }, 350 + i * 300);
@@ -114,16 +118,33 @@ export function duelEnd({ won, mine, his, wait, gone }) {
 let H = {};
 export function hud(total, { duel = false, lives = 3 } = {}) {
   $('#hud').innerHTML = `<button class="b flat" id="pause" aria-label="Pausa">${icon('pause')}</button>
-    <div class="mid"><div class="piz">${icon('pizza')}<b>0/${total}</b></div>${duel ? `<div class="rival">${icon('ghost')}<b>0/${total}</b></div>` : `<div class="heat">${icon('flame')}<span><i></i><s style="left:20%"></s><s style="left:42%"></s></span></div>`}</div>
+    <div class="mid">${duel ? '' : `<div class="clock">${icon('clock')}<b></b></div><div class="heat"><i></i>${STAR_AT.map((v) => icon('star', 'on').replace('<svg', `<svg style="left:${v * 100}%"`)).join('')}</div>`}<div class="piz">${icon('pizza')}<b>0/${total}</b></div>${duel ? `<div class="rival">${icon('ghost')}<b>0/${total}</b></div>` : `<div class="gap"></div>`}</div>
     <div class="lives">${duel ? '' : icon('heart').repeat(lives)}</div>`;
-  H = { piz: $('.piz'), n: $('.piz b'), heat: $('.heat i'), lives: [...document.querySelectorAll('.lives .i')], rival: $('.rival b'), total };
+  H = { piz: $('.piz'), n: $('.piz b'), heat: $('.heat i'), clock: $('.clock b'), mid: $('.mid'), marks: [...document.querySelectorAll('.heat .i')], sec: -1, lives: [...document.querySelectorAll('.lives .i')], rival: $('.rival b'), total };
   $('#pause').onclick = () => { play.tap(); act('pause'); };
   $('#hud').hidden = false;
 }
 export const hideHud = () => { $('#hud').hidden = true; };
 export function setPizzas(n) { H.n.textContent = `${n}/${H.total}`; H.piz.classList.remove('pop'); void H.piz.offsetWidth; H.piz.classList.add('pop'); }
 export const setRival = (n) => { if (H.rival) H.rival.textContent = `${n}/${H.total}`; };
-export function setHeat(v) { if (H.heat) H.heat.style.width = `${(v * 100).toFixed(1)}%`; }
+// Cuenta regresiva: segundos en grande y una estrella que se apaga cada vez que se pasa su marca
+export function setTime(v, left) {
+  if (!H.heat) return;
+  H.heat.style.width = `${(v * 100).toFixed(1)}%`;
+  const sec = Math.max(0, Math.ceil(left));
+  if (sec === H.sec) return;
+  if (sec <= 10 && sec > 0 && H.sec > sec) play.tick();
+  H.sec = sec; H.clock.textContent = sec;
+  H.mid.classList.toggle('late', sec <= 10 && sec > 0);
+  if (!sec && !H.mid.classList.contains('cold')) { H.mid.classList.add('cold'); $('.clock .i').outerHTML = icon('snow'); }
+  H.marks.forEach((m, i) => { if (m.classList.contains('on') && v < STAR_AT[i] && i > 0) { m.classList.remove('on'); play.starOff(); } });
+}
+// Diferencia con tu sombra al agarrar cada pizza
+const gapText = (s) => `${s > 0 ? '+' : '−'}${Math.abs(s).toFixed(1).replace('.', ',')}`;
+export function setGap(s) {
+  const g = $('.gap'); if (!g) return;
+  g.textContent = gapText(s); g.className = 'gap' + (s > 0 ? ' slow' : ''); void g.offsetWidth; g.classList.add('go');
+}
 export function setLives(n) { H.lives.forEach((e, i) => e.classList.toggle('gone', i >= n)); }
 export function count(n) { const c = $('#count'); c.innerHTML = n ? `<b>${n}</b>` : ''; }
 export function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }

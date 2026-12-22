@@ -12,9 +12,9 @@ Propuesta del 2026-12-22, falta que Lutte la confirme.
 | Nivel del día | Un nivel al azar por fecha, igual para todos | desafío diario |
 | vida | Se pierde 1 por choque; hay 3 | corazón |
 | puntos | Lo que ordena el ranking | puntaje, score |
-| estrella | De 1 a 3 por nivel, según el calor | medalla |
-| calor | Barra de arriba: baja con el tiempo | temperatura |
-| sombra | Repetición de una partida guardada | fantasma |
+| estrella | De 1 a 3 por nivel, según el tiempo | medalla |
+| tiempo | Segundos de arriba y su barra: bajan hasta 0 | calor, temperatura |
+| sombra | Repetición de tu recorrido más rápido en un nivel | fantasma |
 | Carrera | Dos jugadores en el mismo nivel | duelo, versus |
 | código | 4 letras para encontrarse en Carrera | sala, PIN |
 | Sensibilidad | Cuánto responde el joystick cerca del centro | velocidad, precisión |

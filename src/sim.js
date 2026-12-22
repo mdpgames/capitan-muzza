@@ -209,8 +209,10 @@ export class Sim {
   }
 }
 
+// Segundos hasta que la pizza se enfría
+export const coldAt = (level) => level.par * 2.6;
 // Calor de la pizza: 1 recién salida, 0 helada. Fría igual se entrega, pero suma menos.
-export const heatAt = (level, t) => clamp(1 - t / (level.par * 2.6), 0, 1);
+export const heatAt = (level, t) => clamp(1 - t / coldAt(level), 0, 1);
 export const STAR_HEAT = [0.2, 0.42];
 export function result(sim) {
   const heat = heatAt(sim.level, sim.t);
@@ -226,4 +228,21 @@ export function trackAt(track, t) {
   const a = i * 5, b = j * 5, mix = (o, q) => (track[a + o] + (track[b + o] - track[a + o]) * k) / q;
   const ya = track[a + 3] / 100, yb = track[b + 3] / 100;
   return { x: mix(0, 10), y: mix(1, 10), z: mix(2, 10), yaw: ya + wrap(yb - ya) * k, pitch: mix(4, 100), end: t * 10 >= n - 1 };
+}
+
+export const trackTime = (track) => (track.length / 5 - 1) / 10;
+// Una sombra vieja sirve solo si termina en la pizzería de este nivel (por si el nivel se rediseñó)
+export function trackFits(level, track) {
+  if (!Array.isArray(track) || track.length < 50) return false;
+  const p = trackAt(track, 1e6), g = level.goal;
+  return Math.hypot(p.x - g.x, p.y - g.y, p.z - g.z) < GRAB_R + 4;
+}
+// En qué segundo agarró cada pizza, de la primera a la última
+export function pizzaTimes(level, track) {
+  const end = trackTime(track), got = level.rings.map(() => 0), out = [], q = [0, 0, 0];
+  for (let t = 0; t <= end + 0.01; t += 0.05) {
+    const p = trackAt(track, t);
+    level.rings.forEach((r, i) => { if (got[i]) return; ringPos(r, t, q); if (Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z) < GRAB_R + 0.5) { got[i] = 1; out.push(t); } });
+  }
+  return out;
 }
