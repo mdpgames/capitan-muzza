@@ -13,18 +13,11 @@ export function skyTexture() {
 function snowTexture() {
   const n = 32, d = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { const v = 226 + ((i * 7919 + (i >> 5) * 104729) % 23); d.set([v, v + 3, 255, 255], i * 4); }
-  const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
-  return t;
-}
-// Flechas de las rampas: una franja en diagonal que, con las dos caras, forma una punta hacia adelante
-function rampTexture() {
-  const n = 32, d = new Uint8Array(n * n * 4);
-  for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { const on = ((v + u * 0.7) / n) % 1 < 0.34, edge = u < 2; d.set(on || edge ? [255, 246, 228, 255] : [38, 150, 160, 255], (v * n + u) * 4); }
-  const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+  const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
 export function loadTextures() {
-  TEX.snow = snowTexture(); TEX.ramp = rampTexture();
+  TEX.snow = snowTexture();
   return Promise.all(Object.entries(FILES).map(([name, url]) => new Promise((ok, fail) => {
     const img = new Image();
     img.onload = () => {
@@ -32,7 +25,7 @@ export function loadTextures() {
       t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.magFilter = THREE.NearestFilter;
-      t.minFilter = THREE.NearestMipmapLinearFilter;
+      t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; // de cerca pixelada, de lejos suave: si no, titila
       t.needsUpdate = true;
       TEX[name] = t; ok();
     };

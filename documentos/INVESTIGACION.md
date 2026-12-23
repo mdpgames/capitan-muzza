@@ -2,14 +2,18 @@
 
 Lo más nuevo va arriba. [V] = fecha verificada. [M] = fecha sin verificar.
 
-## 2026-12-23 · Impulso al estilo surf: ¿cómo se gana, cómo se pierde y cómo se cuenta?
-- **Rampas empinadas por las que uno se desliza, doblando hacia ellas para no caerse; la gravedad da la velocidad.** Wiki de Valve, "Surfing" (leído solo en el resumen del buscador, sin fecha). https://developer.valvesoftware.com/wiki/Surfing [M]. Regla: rampas a dos aguas de unos 50 grados. El héroe se resbala hacia abajo y se queda doblando hacia la rampa.
-- **La gracia es hacer el recorrido lo más eficiente posible y competir.** Matthews, PC Gamer. Solo pude leer el comienzo. https://www.pcgamer.com/how-to-surf-csgo-maps-servers/ (2020) [V]. Regla: el impulso mejora tiempos y sombra, pero las estrellas se consiguen igual sin surfear.
-- **Picada que se convierte en velocidad.** Marchiafava, sobre Batman: Arkham City: al salir de la picada, la velocidad ganada te vuelve a levantar; bien encadenado, no se toca el piso. https://gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2011/06/09/batman-39-s-new-moves-make-traveling-around-arkham-city-a-breeze (2011) [V]. Regla: volar hacia abajo suma, hacia arriba resta.
-- **Velocidad y control van juntos.** Adderley, tesis en Game Developer; sin datos, son análisis de juegos. https://gamedeveloper.com/design/maneuverability-in-games-the-importance-of-speed-and-control (2020) [V]. Regla: al ir más rápido la curva se abre, pero el giro acompaña en parte.
-- Tilford (2016, ya registrado): de reojo se perciben tamaño y contraste. Por eso el número de velocidad crece con el impulso y está cerca del héroe. Que se vea solo con impulso es decisión propia.
-- Regla del CLAUDE.md, "en el momento justo": la frase de la rampa sale al acercarse a una y no vuelve después de deslizarse medio segundo.
-- Decisión propia, sin fuente: las rampas nunca lastiman; tope de 90 % más de velocidad; chocar borra el impulso; rampas en hasta dos de cada tres tramos; color turquesa con flechas crema, para no confundirlas con lo rojo (tocar), lo amarillo (a dónde ir) ni las rayas de peligro.
+## 2026-12-23 · ¿Cómo se toma velocidad? (reemplaza a las rampas, que Lutte rechazó)
+- **Se premia pasar cerca de lo que te puede matar.** Superflight (GrizzlyGames, 2017): los puntos salen de volar casi tocando el terreno, y tocarlo termina la partida. Leído solo en el resumen del buscador. https://store.steampowered.com/app/732430/SUPERFLIGHT/ [M]. Regla: rozar edificios u obstáculos a menos de 4 m suma velocidad, y a menos de 1,5 m suma el doble.
+- **Burnout hace lo mismo: pasar casi tocando otros autos llena el turbo.** Reseña de Dangerous Driving, su sucesor (2019), también por resumen del buscador. https://digitalchumps.com/dangerous-driving [M]
+- **Picada que se convierte en velocidad.** Marchiafava, sobre Batman: Arkham City. https://gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2011/06/09/batman-39-s-new-moves-make-traveling-around-arkham-city-a-breeze (2011) [V]. Regla: volar hacia abajo suma, hacia arriba resta.
+- **Velocidad y control van juntos.** Adderley, tesis en Game Developer, sin datos. https://gamedeveloper.com/design/maneuverability-in-games-the-importance-of-speed-and-control (2020) [V]. Regla: la curva mide lo mismo a cualquier velocidad; lo que cuesta es reaccionar a tiempo.
+- Tilford (2016, ya registrado): de reojo se perciben tamaño y contraste. Por eso el número crece y está cerca del héroe.
+- Decisión propia, sin fuente: cada pizza empuja 5 m/s; el piso y el agua no cuentan como roce porque ahí no se choca; tope de 75 % más; la curva a fondo gasta y chocar borra todo. Las estrellas se miden sin impulso.
+
+## 2026-12-23 · Parpadeo de calles y texturas
+- Causa, comprobada en el código y con un mapa de pixeles: el salto de vértices deformaba por separado pasto, calle y líneas, que están a centímetros, y se atravesaban. Arreglo: el piso no lleva salto de vértices y cada capa se dibuja con su propio desplazamiento. En el resto el salto es la mitad.
+- Las texturas lejanas se muestreaban sin suavizar. Ahora son pixeladas de cerca y suaves de lejos.
+- Se mide con `pruebas/parpadeo.mjs`: de 4,1 a 2,1 pixeles por mil. Lo que queda son bordes en movimiento.
 
 ## 2026-12-22 · Juice: ¿cuánto, dónde y cómo no molestar?
 - **Hay un punto justo.** Kao (2020, 3018 personas, un mismo juego con nada, medio, mucho y extremo): nada y extremo empeoraron la experiencia. No pude abrir el estudio; el resultado sale de un trabajo de 2022 que lo resume (https://arxiv.org/pdf/2208.06155). DOI 10.1016/j.entcom.2020.100359 [M]. Regla: el tamaño del efecto depende de la importancia del momento. Última pizza y entrega, al máximo; volar derecho, casi nada.

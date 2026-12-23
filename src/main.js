@@ -21,7 +21,7 @@ const Mode = Object.freeze({ LEVEL: 'level', DAY: 'day', DUEL: 'duel' });
 const $ = (s) => document.querySelector(s);
 const canvas = $('#c'), mark = $('#mark');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-const camera = new THREE.PerspectiveCamera(78, 0.5, 0.3, 900);
+const camera = new THREE.PerspectiveCamera(78, 0.5, 0.5, 900);
 let state = State.MENU, scene, menuScene, joy, game = null, last = 0, link = null, duel = null;
 
 function resize() {
@@ -99,12 +99,16 @@ const dayLevel = () => hashText('muzza ' + dayKey()) % LEVELS;
 function onScreen(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera); return [((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight]; }
 const buzz = (p) => navigator.vibrate?.(p);
 const boostOf = (sim) => sim.boost / (sim.level.speed * MAX_BOOST);
-// La regla de las rampas se cuenta al llegar a una, hasta que el jugador se deslice medio segundo
-function rampTip(sim) {
-  if (save.surfed) return;
-  if (sim.surfT > 0.5) { save.surfed = true; persist(); return ui.tip(''); }
-  const f = frontOf(sim.yaw), near = sim.level.ramps.some((r) => { const dx = r.x - sim.x, dz = r.z - sim.z, d = Math.hypot(dx, dz); return d < r.half || (d < r.half + 42 && (dx * f[0] + dz * f[1]) / d > 0.75); });
-  ui.tip(near ? 'Pegate a la rampa para ir más rápido.' : '');
+// La regla del roce se cuenta con un edificio adelante, hasta que el jugador roce medio segundo
+function grazeTip(sim) {
+  if (save.grazed) return;
+  if (sim.grazeT > 0.5) { save.grazed = true; persist(); return ui.tip(''); }
+  const g = game, f = frontOf(sim.yaw);
+  if (sim.t < (g.tipEnd || 0)) return;
+  if (g.tipEnd) ui.tip('');
+  if (sim.t < (g.tipEnd || 1) + (g.tipEnd ? 6 : 0) || sim.phase !== Phase.FLY) return;
+  const ahead = sim.level.boxes.some((b) => { const dx = b.x - sim.x, dz = b.z - sim.z, d = Math.hypot(dx, dz); return b.y + b.hy > sim.y - 4 && d < 55 && d > 18 && (dx * f[0] + dz * f[1]) / d > 0.85; });
+  if (ahead) { g.tipEnd = sim.t + 4; ui.tip('Pasá cerca de un edificio sin chocar para ir más rápido.'); }
 }
 function nearMiss() { const { juice: j, sim, world } = game; play.near(); buzz(12); j.kick(5); j.rush = Math.max(j.rush, 0.8); world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#a5ecff'], 8, 9, 0.4); }
 function handleEvents() {
@@ -116,7 +120,7 @@ function handleEvents() {
       juice.freeze(0.05); juice.kick(9); juice.rush = 1; juice.stretch(3.2); juice.wave(p, sim.yaw, 7, '#fff08a'); juice.wave(p, sim.yaw, 4.5, '#ffffff', 0.3);
       ui.flyPizza(...onScreen(p)); audio.setDrive(e.count / game.level.rings.length);
       game.hero.setBoxes(e.count); ui.setPizzas(e.count); if (game.ghostPizzas[e.count - 1]) ui.setGap(sim.t - game.ghostPizzas[e.count - 1]); play.pizza(e.count - 1); navigator.vibrate?.(18);
-    } else if (e.type === Ev.RAMP) { play.ramp(); buzz(15); juice.kick(6); juice.stretch(3); }
+    } else if (e.type === Ev.GRAZE) { if (sim.t - (game.grazeAt ?? -9) > 0.6) { play.graze(); juice.kick(3); } game.grazeAt = sim.t; }
     else if (e.type === Ev.ALL) { play.all(); play.roll(); juice.roll(); juice.gold = 1e9; juice.kick(14); ui.allPizzas(); buzz([20, 40, 20, 40, 40]); world.burst(sim.x, sim.y, sim.z, ['#ffd21f', '#d3261f', '#2f9a3c', '#ffffff'], 40, 18, 1.3); }
     else if (e.type === Ev.CRASH) {
       world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#ff8a1f', '#6a6a70'], 24, 14);
@@ -160,7 +164,7 @@ function step(dt) {
     handleEvents();
     if (!game) return;
     if (sim.phase === Phase.FLY) { juice.flight(dt, sim, nearMiss); if (g.hurt) { g.hurt = false; audio.muffle(false); } }
-    if (state === State.FLY) { ui.setSpeed(sim.speed, sim.phase === Phase.FLY ? boostOf(sim) : 0); rampTip(sim); }
+    if (state === State.FLY) { ui.setSpeed(sim.speed, sim.phase === Phase.FLY ? boostOf(sim) : 0); grazeTip(sim); }
     if (sim.phase !== Phase.DONE) ui.setTime(heatAt(g.level, sim.t), coldAt(g.level) - sim.t);
     if (!save.seen && joy.used && sim.t > 0.3) { $('#hint').hidden = true; save.seen = true; persist(); }
     if (g.mode === Mode.DUEL && link && sim.t - (g.sent || 0) > 0.1) { g.sent = sim.t; link.send({ t: 'pos', p: [sim.x, sim.y, sim.z, sim.yaw, sim.pitch].map((v) => Math.round(v * 100) / 100), c: sim.count }); }
@@ -183,7 +187,7 @@ function drawHero(dt, t) {
   const k = state === State.FLY && g.px !== undefined && sim.phase === Phase.FLY ? g.acc / STEP : 1;
   const x = g.px === undefined ? sim.x : g.px + (sim.x - g.px) * k, y = g.py === undefined ? sim.y : g.py + (sim.y - g.py) * k, z = g.pz === undefined ? sim.z : g.pz + (sim.z - g.pz) * k;
   const crash = sim.phase === Phase.CRASH || sim.phase === Phase.LOST;
-  g.roll += (sim.sx * 0.85 - sim.surf * 0.5 - g.roll) * Math.min(1, dt * 8);
+  g.roll += (sim.sx * 0.85 - g.roll) * Math.min(1, dt * 8);
   root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(-sim.pitch, sim.yaw, g.roll); g.juice.hero(dt, root);
   hero.update(dt, { pose: crash ? 'crash' : 'fly', sx: sim.sx, sy: sim.sy, wind: 1 });
   root.visible = !(sim.safe > 0 && Math.sin(sim.safe * 38) > 0.35);

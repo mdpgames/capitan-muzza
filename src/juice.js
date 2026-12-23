@@ -60,11 +60,11 @@ export class Juice {
       this.dust = 0.05;
       world.burst(sim.x - Math.sin(sim.yaw) * 1.5, sea ? -0.9 : 0.25, sim.z - Math.cos(sim.yaw) * 1.5, sea ? ['#ffffff', '#c8f4ff'] : ['#d8c8a0', '#b8a888'], 3, 4.5, 0.55);
     }
-    // Pegado a la rampa: chispas del lado de la cara
-    if (sim.surf && (this.spark = (this.spark || 0) - dt) < 0) {
-      this.spark = 0.04;
-      const r = Math.cos(sim.yaw) * sim.surf, f = -Math.sin(sim.yaw) * sim.surf;
-      world.burst(sim.x + r * 0.7, sim.y - 0.6, sim.z + f * 0.7, ['#fff6e4', '#ffd21f'], 2, 5, 0.35);
+    // Roce: chispas del lado donde está lo que casi toca, más cuanto más cerca
+    if (sim.graze && (this.spark = (this.spark || 0) - dt) < 0) {
+      this.spark = sim.graze === 1 ? 0.03 : 0.08;
+      const rx = -Math.cos(sim.yaw), rz = Math.sin(sim.yaw), hit = [[1, 0], [-1, 0], [0, -1], [0, 1]].find(([a, b]) => sim.hitStatic(sim.x + rx * a * 2, sim.y + b * 2, sim.z + rz * a * 2, 2)) || [0, 0];
+      world.burst(sim.x + rx * hit[0], sim.y + hit[1] * 0.9, sim.z + rz * hit[0], ['#fff6e4', '#ffd21f'], sim.graze === 1 ? 3 : 1, 6, 0.35);
     }
     this.nearWait -= dt;
     if ((this.skip = !this.skip)) return; // cuadro por medio alcanza

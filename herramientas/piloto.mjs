@@ -15,11 +15,12 @@ function clone(s) {
   return c;
 }
 // Devuelve una función que mira el motor y contesta la posición del joystick
-// surf: cuánto le importa juntar impulso con rampas y picadas (0 = solo llegar)
+// surf: cuánto le importa juntar impulso con roces y picadas (0 = solo llegar)
 export function makePilot(level, { surf = 0 } = {}) {
   let entry = true, last = -2, input = [0, 0], at = -9;
   return (sim) => {
-    if (sim.tick - at >= 9 && sim.phase === Phase.FLY) {
+    const fast = sim.speed / level.speed; // más rápido vuela, más seguido decide
+    if (sim.tick - at >= 9 / fast && sim.phase === Phase.FLY) {
       at = sim.tick;
       const i = sim.next, r = i < 0 ? level.goal : level.rings[i];
       if (i !== last) { last = i; entry = true; }
@@ -41,8 +42,8 @@ export function makePilot(level, { surf = 0 } = {}) {
         const s = clone(sim);
         let score = 0;
         const n0 = s.count;
-        for (let k = 0; k < 84; k++) {
-          const u = c && k < 30 ? c : home(s, aim);
+        for (let k = 0; k < 84 / fast; k++) {
+          const u = c && k < 30 / fast ? c : home(s, aim);
           s.step(u[0], u[1]);
           if (s.phase === Phase.CRASH) { score -= 1000 - k * 5; break; }
           if (s.phase === Phase.DONE || s.count > n0) { score += 200 - k; break; }

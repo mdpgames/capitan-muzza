@@ -7,7 +7,6 @@ import { makeRng } from './rng.js';
 import { themeFor, addLandmark, addWeather } from './moods.js';
 import { ringPos, RING_R } from './sim.js';
 import { Hazard, toWorld, rightOf, pulse, craneAngle, bladeAngle, balloonPos, laserY, pressGap, dronePos } from './hazards.js';
-import { ridgeAt, RAMP_H, RAMP_W, SLOPE } from './ramps.js';
 
 // Paleta de cada isla. La ciudad va apagada: el color fuerte queda para anillos (amarillo) y peligros (rojo).
 export const THEMES = {
@@ -39,39 +38,28 @@ export class World {
     level.boxes.forEach((b) => this.building(b));
     this.pizzeria();
     for (const k in this.buckets) {
+      if (k.startsWith('piso:')) { this.root.add(this.flat(k)); continue; }
       const mat = k === 'plain' ? vertexMat() : new THREE.MeshLambertMaterial({ map: TEX[k], vertexColors: true });
       if (T.night && /^f/.test(k)) { mat.emissiveMap = TEX[k]; mat.emissive = new THREE.Color('#6a6a7a'); }
       this.root.add(this.buckets[k].mesh(mat));
     }
-    this.ramps();
     level.hazards.forEach((h) => this.hazard(h));
     this.rings = level.rings.map((r) => this.ring(r));
     this.goal = this.goalRing();
     addLandmark(this); addWeather(this);
     this.particles();
   }
-  // Rampas: las flechas corren hacia donde hay que ir
-  ramps() {
-    if (!this.level.ramps.length) return;
-    const m = new Mesher(), under = new Mesher(), w = C('#ffffff'), dark = C('#1c5560'), PARTS = 8;
-    for (const r of this.level.ramps) {
-      const cut = (i) => { // corte: filo, base derecha y base izquierda
-        const lz = -r.half + (i / PARTS) * r.half * 2, top = ridgeAt(r, lz), full = r.y0 + ((r.y1 - r.y0) * i) / PARTS, wide = (top - full + RAMP_H) / SLOPE;
-        const at = (lx, y) => { const [x, z] = toWorld(r, lx, lz); return [x, y, z]; };
-        return { v: (lz + r.half) / 7, u: wide / RAMP_W, t: at(0, top), a: at(wide, full - RAMP_H), b: at(-wide, full - RAMP_H) };
-      };
-      for (let i = 0; i < PARTS; i++) {
-        const p = cut(i), q = cut(i + 1);
-        m.quad(p.a, p.t, q.t, q.a, w, [[p.u, p.v], [0, p.v], [0, q.v], [q.u, q.v]]);
-        m.quad(p.t, p.b, q.b, q.t, w, [[0, p.v], [p.u, p.v], [q.u, q.v], [0, q.v]]);
-        under.quad(p.b, p.a, q.a, q.b, dark);
-        if (i === 0) under.tri(p.a, p.b, p.t, dark);
-        if (i === PARTS - 1) under.tri(q.b, q.a, q.t, dark);
-      }
+  // Capas del piso (pasto, calle, calle que cruza, líneas). No llevan el salto de vértices: deforma cada
+  // capa por separado y se atraviesan, que es el parpadeo. Además cada una se dibuja un poco más adelante.
+  flat(key) {
+    const [, tex, level] = key.split(':'), k = +level, lane = tex === 'plain';
+    const mat = new THREE.MeshLambertMaterial({ map: lane ? null : TEX[tex], vertexColors: true, polygonOffset: k > 0, polygonOffsetFactor: -k, polygonOffsetUnits: -k * 2, transparent: lane, depthWrite: !lane });
+    mat.defines = { NO_SNAP: '' };
+    if (lane) { // de lejos la línea es más fina que un pixel: se desvanece en vez de titilar
+      mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(35.0, 95.0, vFogDepth);\n#include <fog_fragment>'); };
+      mat.customProgramCacheKey = () => 'linea';
     }
-    const mat = new THREE.MeshLambertMaterial({ map: TEX.ramp, vertexColors: true, side: THREE.DoubleSide, emissive: '#3a4a4c', emissiveMap: TEX.ramp }), low = vertexMat(); low.side = THREE.DoubleSide;
-    this.root.add(m.mesh(mat), under.mesh(low));
-    this.updaters.push((t) => { TEX.ramp.offset.y = -((t * 1.6) % 1); });
+    const m = this.buckets[key].mesh(mat); m.renderOrder = lane ? 1 : 0; return m;
   }
   b(tex) { return (this.buckets[tex] ||= new Mesher()); }
   lights() {
@@ -96,7 +84,7 @@ export class World {
     const R = this.level.radius, T = this.theme, rng = makeRng(this.level.n * 31 + 5), SIDES = 22;
     const edge = Array.from({ length: SIDES }, () => rng.range(0.96, 1.07));
     const at = (i, k, y) => { const a = (i / SIDES) * Math.PI * 2, r = (R + k) * edge[i % SIDES]; return [Math.sin(a) * r, y, Math.cos(a) * r]; };
-    const tint = C(T.tint), floor = C(T.floor || T.tint), sand = this.b('sand'), ground = this.b(T.ground), low = this.b('stone');
+    const tint = C(T.tint), floor = C(T.floor || T.tint), sand = this.b('piso:sand:0'), ground = this.b(`piso:${T.ground}:0`), low = this.b('piso:stone:0');
     const uv = (p) => [p[0] / 14, p[2] / 14];
     for (let i = 0; i < SIDES; i++) {
       // El pasto va partido en anillos para que la niebla y la luz no se estiren
@@ -110,7 +98,7 @@ export class World {
       low.quad(...w, tint, w.map(uv));
     }
     // Calles en cuadrícula, a la altura de los huecos entre edificios
-    const road = this.b('asphalt'), lane = this.b('plain');
+    const roads = [this.b('piso:asphalt:1'), this.b('piso:asphalt:2')], lane = this.b('piso:plain:4');
     for (let g = -8; g < 8; g++) {
       const c = g * 27 + 13.5, half = Math.sqrt(Math.max(0, (R - 16) ** 2 - c * c));
       if (half < 20) continue;
@@ -119,7 +107,7 @@ export class World {
         for (let k = -n; k < n; k++) {
           const a = (k / n) * half, b = ((k + 1) / n) * half;
           const q = flip ? [[a, y, c + 3.5], [b, y, c + 3.5], [b, y, c - 3.5], [a, y, c - 3.5]] : [[c - 3.5, y, b], [c + 3.5, y, b], [c + 3.5, y, a], [c - 3.5, y, a]];
-          road.quad(...q, tint, q.map(uv));
+          roads[flip].quad(...q, tint, q.map(uv));
           const m = (a + b) / 2;
           if (flip) lane.quad([m - 2, y + 0.05, c + 0.2], [m + 2, y + 0.05, c + 0.2], [m + 2, y + 0.05, c - 0.2], [m - 2, y + 0.05, c - 0.2], C('#cfc8b4'));
           else lane.quad([c - 0.2, y + 0.05, m + 2], [c + 0.2, y + 0.05, m + 2], [c + 0.2, y + 0.05, m - 2], [c - 0.2, y + 0.05, m - 2], C('#cfc8b4'));

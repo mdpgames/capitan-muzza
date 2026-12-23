@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const snap = { value: new THREE.Vector2(180, 320) };
 THREE.ShaderChunk.project_vertex += `
 #ifndef NO_SNAP
-  { vec2 g = vec2(180.0, 320.0) * 1.0; if (gl_Position.w > 0.0) { vec3 q = gl_Position.xyz / gl_Position.w; q.xy = floor(q.xy * g + 0.5) / g; gl_Position.xyz = q * gl_Position.w; } }
+  { vec2 g = vec2(360.0, 640.0); if (gl_Position.w > 0.0) { vec3 q = gl_Position.xyz / gl_Position.w; q.xy = floor(q.xy * g + 0.5) / g; gl_Position.xyz = q * gl_Position.w; } }
 #endif
 `;
 THREE.ShaderChunk.dithering_fragment = `
