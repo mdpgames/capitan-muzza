@@ -113,3 +113,9 @@ table{font-size:21px;border-spacing:18px 4px}
 @media (min-aspect-ratio:3/4){.heat{width:196px}#game{left:50%;right:auto;width:56.25vh;transform:translateX(-50%);overflow:hidden}}
 @media (max-height:620px){.logo{max-height:21vh}.stars.big .i{width:44px;height:44px}.card{gap:12px;padding:16px}}
 
+
+/* Informan, no son botones: sin fondo ni borde */
+#speed,#tip{position:absolute;left:0;right:0;text-align:center;pointer-events:none;color:var(--cream);text-shadow:0 2px 0 #0b1d22,0 0 6px #0b1d22}
+#speed{top:70%;line-height:1;font-variant-numeric:tabular-nums}#speed.top{color:var(--gold)}
+#tip{top:27%;padding:0 26px;font-size:23px;line-height:1.25}
+#speed[hidden],#tip[hidden]{display:none}

@@ -23,22 +23,33 @@ if (isMainThread) {
   const bad = res.filter((r) => !r.pick).map((r) => r.n + 1);
   console.log(res.map((r) => `${r.n + 1}:${r.tries}i/${r.pick?.par ?? '-'}s`).join('  '));
   console.log('sin solución:', bad.length ? bad.join(', ') : 'ninguno');
+  const ok = res.filter((r) => r.pick), mean = (f) => (ok.reduce((s, r) => s + f(r), 0) / ok.length).toFixed(2);
+  console.log('rampas por nivel:', mean((r) => r.info.ramps), '· sin ninguna:', ok.filter((r) => !r.info.ramps).map((r) => r.n + 1).join(', ') || 'ningún nivel');
+  const f = ok.filter((r) => r.info.fast), q = ok.filter((r) => r.info.real);
+  console.log('tiempo contra la referencia: volando normal', (q.reduce((s, r) => s + r.info.real / r.pick.par, 0) / q.length).toFixed(3), `(${q.length} niveles)`, '· buscando impulso', (f.reduce((s, r) => s + r.info.fast / r.pick.par, 0) / f.length).toFixed(3), `(${f.length} niveles)`);
+  console.log('cambiaron de disposición:', ok.filter((r) => r.pick.a !== old[r.n].a).map((r) => r.n + 1).join(', ') || 'ninguno');
   if (!check) writeFileSync('src/pars.json', JSON.stringify(res.map((r) => r.pick || { a: 0, par: 60 })));
   process.exit(bad.length ? 1 : 0);
 } else {
   const { makeLayout, autopilot } = await import(pathToFileURL(engine));
   parentPort.on('message', (n) => {
     if (n === null) return process.exit(0);
-    let pick = null, tries = 0;
+    let pick = null, tries = 0, info = null;
     const list = workerData.check ? [workerData.old[n].a] : Array.from({ length: 40 }, (_, i) => i);
     for (const a of list) {
       tries++;
       const lv = makeLayout(n, a);
       if (!lv) continue;
-      const { sim } = autopilot(lv, 200);
-      if (sim.phase === 'done' && sim.crashes === 0) { pick = { a, par: Math.round(sim.t * 10) / 10 }; break; }
+      // El tiempo de referencia sale sin impulso: las estrellas no exigen surfear
+      const { sim } = autopilot(lv, 200, { momentum: false });
+      if (sim.phase !== 'done' || sim.crashes) continue;
+      // Y con el impulso real también se tiene que poder terminar sin chocar
+      const clean = (s) => s.phase === 'done' && !s.crashes, real = autopilot(lv, 100).sim, fast = autopilot(lv, 100, { surf: 2.5 }).sim;
+      const good = [real, fast].filter(clean);
+      for (const surf of [1, 4, 6]) if (!good.length) good.push(...[autopilot(lv, 100, { surf }).sim].filter(clean));
+      if (good.length) { pick = { a, par: Math.round(sim.t * 10) / 10 }; info = { ramps: lv.ramps.length, real: good.includes(real) ? real.t : null, fast: good.includes(fast) ? fast.t : null }; break; }
     }
-    parentPort.postMessage({ n, pick, tries });
+    parentPort.postMessage({ n, pick, tries, info });
   });
   parentPort.postMessage(null);
 }

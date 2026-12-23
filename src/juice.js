@@ -3,6 +3,7 @@
 // Con Efectos apagado no hay temblor, líneas de velocidad, golpes de cámara ni pausas de impacto.
 import * as THREE from 'three';
 import { C } from './psx.js';
+import { MAX_BOOST } from './sim.js';
 
 const YELLOW = C('#ffd21f').clone(), CREAM = C('#fff6e4').clone();
 const STREAKS = 34, TRAIL = 20, WAVES = 6;
@@ -59,6 +60,12 @@ export class Juice {
       this.dust = 0.05;
       world.burst(sim.x - Math.sin(sim.yaw) * 1.5, sea ? -0.9 : 0.25, sim.z - Math.cos(sim.yaw) * 1.5, sea ? ['#ffffff', '#c8f4ff'] : ['#d8c8a0', '#b8a888'], 3, 4.5, 0.55);
     }
+    // Pegado a la rampa: chispas del lado de la cara
+    if (sim.surf && (this.spark = (this.spark || 0) - dt) < 0) {
+      this.spark = 0.04;
+      const r = Math.cos(sim.yaw) * sim.surf, f = -Math.sin(sim.yaw) * sim.surf;
+      world.burst(sim.x + r * 0.7, sim.y - 0.6, sim.z + f * 0.7, ['#fff6e4', '#ffd21f'], 2, 5, 0.35);
+    }
     this.nearWait -= dt;
     if ((this.skip = !this.skip)) return; // cuadro por medio alcanza
     const near = sim.safe <= 0 && sim.near(1.5);
@@ -76,14 +83,15 @@ export class Juice {
     return this.punch;
   }
   update(dt, cam, sim, root, flying) {
+    const fast = flying ? sim.boost / (sim.level.speed * MAX_BOOST) : 0; // 0 a 1: cuánto impulso lleva
     const dive = flying ? Math.max(0, -sim.pitch) : 0, turn = flying ? Math.abs(sim.sx) : 0;
-    this.rush = Math.max(this.rush * Math.exp(-dt * 2.2), Math.min(1, dive * 1.1));
+    this.rush = Math.max(this.rush * Math.exp(-dt * 2.2), Math.min(1, Math.max(dive * 1.1, (fast - 0.15) * 1.15)));
     const show = this.fx && flying ? this.rush : 0;
     this.sMat.opacity = show * 0.6; this.streaks.visible = show > 0.03;
     if (this.streaks.visible) {
       cam.updateMatrixWorld(); this.streaks.matrix.copy(cam.matrixWorld);
       this.sList.forEach((q, i) => {
-        q.z += dt * 95; if (q.z > -1) { q.z -= 60; q.a += 1.7; }
+        q.z += dt * (95 + fast * 70); if (q.z > -1) { q.z -= 60; q.a += 1.7; }
         this.o.position.set(Math.cos(q.a) * q.r * 0.8, Math.sin(q.a) * q.r * 1.35, q.z); this.o.updateMatrix(); this.streaks.setMatrixAt(i, this.o.matrix);
       });
       this.streaks.instanceMatrix.needsUpdate = true;

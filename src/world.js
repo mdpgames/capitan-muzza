@@ -7,6 +7,7 @@ import { makeRng } from './rng.js';
 import { themeFor, addLandmark, addWeather } from './moods.js';
 import { ringPos, RING_R } from './sim.js';
 import { Hazard, toWorld, rightOf, pulse, craneAngle, bladeAngle, balloonPos, laserY, pressGap, dronePos } from './hazards.js';
+import { ridgeAt, RAMP_H, RAMP_W, SLOPE } from './ramps.js';
 
 // Paleta de cada isla. La ciudad va apagada: el color fuerte queda para anillos (amarillo) y peligros (rojo).
 export const THEMES = {
@@ -42,11 +43,35 @@ export class World {
       if (T.night && /^f/.test(k)) { mat.emissiveMap = TEX[k]; mat.emissive = new THREE.Color('#6a6a7a'); }
       this.root.add(this.buckets[k].mesh(mat));
     }
+    this.ramps();
     level.hazards.forEach((h) => this.hazard(h));
     this.rings = level.rings.map((r) => this.ring(r));
     this.goal = this.goalRing();
     addLandmark(this); addWeather(this);
     this.particles();
+  }
+  // Rampas: las flechas corren hacia donde hay que ir
+  ramps() {
+    if (!this.level.ramps.length) return;
+    const m = new Mesher(), under = new Mesher(), w = C('#ffffff'), dark = C('#1c5560'), PARTS = 8;
+    for (const r of this.level.ramps) {
+      const cut = (i) => { // corte: filo, base derecha y base izquierda
+        const lz = -r.half + (i / PARTS) * r.half * 2, top = ridgeAt(r, lz), full = r.y0 + ((r.y1 - r.y0) * i) / PARTS, wide = (top - full + RAMP_H) / SLOPE;
+        const at = (lx, y) => { const [x, z] = toWorld(r, lx, lz); return [x, y, z]; };
+        return { v: (lz + r.half) / 7, u: wide / RAMP_W, t: at(0, top), a: at(wide, full - RAMP_H), b: at(-wide, full - RAMP_H) };
+      };
+      for (let i = 0; i < PARTS; i++) {
+        const p = cut(i), q = cut(i + 1);
+        m.quad(p.a, p.t, q.t, q.a, w, [[p.u, p.v], [0, p.v], [0, q.v], [q.u, q.v]]);
+        m.quad(p.t, p.b, q.b, q.t, w, [[0, p.v], [p.u, p.v], [q.u, q.v], [0, q.v]]);
+        under.quad(p.b, p.a, q.a, q.b, dark);
+        if (i === 0) under.tri(p.a, p.b, p.t, dark);
+        if (i === PARTS - 1) under.tri(q.b, q.a, q.t, dark);
+      }
+    }
+    const mat = new THREE.MeshLambertMaterial({ map: TEX.ramp, vertexColors: true, side: THREE.DoubleSide, emissive: '#3a4a4c', emissiveMap: TEX.ramp }), low = vertexMat(); low.side = THREE.DoubleSide;
+    this.root.add(m.mesh(mat), under.mesh(low));
+    this.updaters.push((t) => { TEX.ramp.offset.y = -((t * 1.6) % 1); });
   }
   b(tex) { return (this.buckets[tex] ||= new Mesher()); }
   lights() {

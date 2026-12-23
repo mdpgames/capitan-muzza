@@ -2,6 +2,15 @@
 
 Lo más nuevo va arriba. [V] = fecha verificada. [M] = fecha sin verificar.
 
+## 2026-12-23 · Impulso al estilo surf: ¿cómo se gana, cómo se pierde y cómo se cuenta?
+- **Rampas empinadas por las que uno se desliza, doblando hacia ellas para no caerse; la gravedad da la velocidad.** Wiki de Valve, "Surfing" (leído solo en el resumen del buscador, sin fecha). https://developer.valvesoftware.com/wiki/Surfing [M]. Regla: rampas a dos aguas de unos 50 grados. El héroe se resbala hacia abajo y se queda doblando hacia la rampa.
+- **La gracia es hacer el recorrido lo más eficiente posible y competir.** Matthews, PC Gamer. Solo pude leer el comienzo. https://www.pcgamer.com/how-to-surf-csgo-maps-servers/ (2020) [V]. Regla: el impulso mejora tiempos y sombra, pero las estrellas se consiguen igual sin surfear.
+- **Picada que se convierte en velocidad.** Marchiafava, sobre Batman: Arkham City: al salir de la picada, la velocidad ganada te vuelve a levantar; bien encadenado, no se toca el piso. https://gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2011/06/09/batman-39-s-new-moves-make-traveling-around-arkham-city-a-breeze (2011) [V]. Regla: volar hacia abajo suma, hacia arriba resta.
+- **Velocidad y control van juntos.** Adderley, tesis en Game Developer; sin datos, son análisis de juegos. https://gamedeveloper.com/design/maneuverability-in-games-the-importance-of-speed-and-control (2020) [V]. Regla: al ir más rápido la curva se abre, pero el giro acompaña en parte.
+- Tilford (2016, ya registrado): de reojo se perciben tamaño y contraste. Por eso el número de velocidad crece con el impulso y está cerca del héroe. Que se vea solo con impulso es decisión propia.
+- Regla del CLAUDE.md, "en el momento justo": la frase de la rampa sale al acercarse a una y no vuelve después de deslizarse medio segundo.
+- Decisión propia, sin fuente: las rampas nunca lastiman; tope de 90 % más de velocidad; chocar borra el impulso; rampas en hasta dos de cada tres tramos; color turquesa con flechas crema, para no confundirlas con lo rojo (tocar), lo amarillo (a dónde ir) ni las rayas de peligro.
+
 ## 2026-12-22 · Juice: ¿cuánto, dónde y cómo no molestar?
 - **Hay un punto justo.** Kao (2020, 3018 personas, un mismo juego con nada, medio, mucho y extremo): nada y extremo empeoraron la experiencia. No pude abrir el estudio; el resultado sale de un trabajo de 2022 que lo resume (https://arxiv.org/pdf/2208.06155). DOI 10.1016/j.entcom.2020.100359 [M]. Regla: el tamaño del efecto depende de la importancia del momento. Última pizza y entrega, al máximo; volar derecho, casi nada.
 - **Refuerza algo que ya se entiende.** Hicks y otros, CHI PLAY 2019: el adorno visual acompaña información que ya llegó por otro lado (solo leí el resumen). https://doi.org/10.1145/3311350.3347171 [M]. Regla: ningún dato depende solo de un efecto.

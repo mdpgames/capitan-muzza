@@ -1,5 +1,6 @@
 // Motor del vuelo, sin gráficos. Paso fijo de 1/60 para que siempre dé lo mismo.
 import { hazardShapes, touches, Hazard, toWorld, rightOf } from './hazards.js';
+import { onRamp } from './ramps.js';
 
 export const STEP = 1 / 60;
 export const HERO_R = 0.8;
@@ -10,10 +11,19 @@ const MIN_Y = 1.7;
 const TURN = 1.55;             // giro máximo, rad/s
 const MAX_PITCH = 0.9;
 const CELL = 20;
+// Impulso: velocidad extra que se gana y se conserva, como en el surf de Counter-Strike
+const RAMP_GAIN = 22;          // m/s que suma cada segundo pegado a una rampa
+const DIVE_GAIN = 16;          // volando hacia abajo (por el seno del ángulo)
+const CLIMB_LOSS = 14;         // volando hacia arriba
+const DRAG = 0.05;             // lo que se pierde solo, por segundo
+const GRIP = 0.8;              // cuánto acompaña el giro a la velocidad: a fondo la curva se abre, pero poco
+const SCRUB = 0.5;             // lo que se pierde en una curva a fondo, por segundo
+export const MAX_BOOST = 0.9;  // tope: 90 % más que la velocidad del nivel
+const GRACE = 0.9;             // a esta distancia de la cara todavía cuenta como pegado
 const REWIND = 84;             // cuadros que retrocede al chocar (1,4 s)
 
 export const Phase = Object.freeze({ FLY: 'fly', CRASH: 'crash', DONE: 'done', LOST: 'lost' });
-export const Ev = Object.freeze({ PIZZA: 'pizza', CRASH: 'crash', ALL: 'all', DONE: 'done', LOST: 'lost', TURN: 'turn' });
+export const Ev = Object.freeze({ PIZZA: 'pizza', CRASH: 'crash', ALL: 'all', DONE: 'done', LOST: 'lost', TURN: 'turn', RAMP: 'ramp' });
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -44,8 +54,12 @@ function buildGrid(boxes) {
 }
 
 export class Sim {
-  constructor(level, { endless = false } = {}) {
+  constructor(level, { endless = false, momentum = true } = {}) {
     this.level = level;
+    this.momentum = momentum; // sin impulso se mide el tiempo de referencia de las estrellas
+    this.boost = 0;           // m/s por encima de la velocidad del nivel
+    this.surf = 0;            // lado de la rampa a la que está pegado: -1, 1 o 0
+    this.surfT = 0;           // segundos seguidos en la rampa
     this.endless = endless;   // en la carrera con un amigo no se pierden vidas
     this.grid = level.grid || (level.grid = buildGrid(level.boxes));
     const s = level.start;
@@ -73,6 +87,36 @@ export class Sim {
   target(t = this.t) {
     const i = this.next;
     return i < 0 ? [this.level.goal.x, this.level.goal.y, this.level.goal.z] : ringPos(this.level.rings[i], t);
+  }
+  get speed() { return this.level.speed + this.boost; }
+  // Velocidad que se gana o se pierde según cómo se vuela
+  momentumStep(dt) {
+    const s = Math.sin(this.pitch);
+    let gain = s < 0 ? -s * DIVE_GAIN : -s * CLIMB_LOSS;
+    if (this.surf) gain = RAMP_GAIN;
+    this.boost += (gain - this.boost * (DRAG + SCRUB * this.sx * this.sx * (this.surf ? 0 : 1))) * dt;
+    this.boost = clamp(this.boost, 0, this.level.speed * MAX_BOOST);
+  }
+  // Deja al héroe pegado a la cara de la rampa. Recibe y devuelve la posición siguiente.
+  slide(p, dt) {
+    let hit = null;
+    for (const r of this.level.ramps) if ((hit = onRamp(r, p[0], p[1], p[2], HERO_R + GRACE))) break;
+    if (hit && (hit.under || this.y < hit.base)) { // viene por abajo: el fondo es un techo, no una cara
+      p[1] = Math.min(p[1], hit.base - HERO_R); hit = null;
+    }
+    if (!hit) { this.surf = 0; this.surfT = 0; return; }
+    if (!this.surf) this.events.push({ type: Ev.RAMP });
+    this.surf = hit.side; this.surfT += dt;
+    // Adentro: sale por la cara. Apenas afuera: la rampa lo atrae.
+    const push = hit.dist < HERO_R ? Math.min(0.8, HERO_R - hit.dist) : -Math.min(hit.dist - HERO_R, 3 * dt);
+    p[0] += hit.nx * push; p[1] += hit.ny * push; p[2] += hit.nz * push;
+    // La gravedad lo resbala hacia abajo: para quedarse hay que doblar hacia la rampa
+    const h = Math.hypot(hit.nx, hit.nz), fall = 3 * dt;
+    p[0] += (hit.nx / h) * hit.ny * fall; p[2] += (hit.nz / h) * hit.ny * fall; p[1] -= h * fall;
+    // Y lo acomoda a lo largo, para el lado en que ya iba
+    let d = wrap(hit.r.yaw - this.yaw);
+    if (Math.abs(d) > Math.PI / 2) d = wrap(d + Math.PI);
+    if (Math.abs(d) < 1.2) this.yaw += d * 1.8 * dt;
   }
   // ¿Está rozando algo? Solo mira, no cambia nada
   near(m) { return !!(this.hitStatic(this.x, this.y, this.z, HERO_R + m) || this.hitHazard(this.x, this.y, this.z, this.t, HERO_R + m)); }
@@ -112,7 +156,7 @@ export class Sim {
       this.yaw += clamp(d, -2.4 * dt, 2.4 * dt);
       this.sx = -Math.sign(d) * Math.min(1, Math.abs(d) * 2);
       if (Math.abs(d) < 0.15) this.turning = false;
-    } else this.yaw -= this.sx * (0.55 + 0.45 * Math.abs(this.sx)) * TURN * dt;
+    } else this.yaw -= this.sx * (0.55 + 0.45 * Math.abs(this.sx)) * TURN * (1 + (GRIP * this.boost) / this.level.speed) * dt;
 
     // Posición del joystick = ángulo de subida: al soltarlo vuelve a volar derecho
     let want = this.sy * MAX_PITCH;
@@ -121,7 +165,8 @@ export class Sim {
     this.pitch += (want - this.pitch) * Math.min(1, dt * 6.5);
 
     this.applyWind(dt);
-    const v = this.level.speed, cp = Math.cos(this.pitch);
+    if (this.momentum) this.momentumStep(dt);
+    const v = this.speed, cp = Math.cos(this.pitch);
     let vx = Math.sin(this.yaw) * cp * v + this.windX;
     let vy = Math.sin(this.pitch) * v + this.windY;
     let vz = Math.cos(this.yaw) * cp * v + this.windZ;
@@ -137,6 +182,7 @@ export class Sim {
       }
     }
     let nx = this.x + vx * dt, ny = Math.max(MIN_Y, this.y + vy * dt), nz = this.z + vz * dt;
+    if (this.momentum) { const p = this.tmp; p[0] = nx; p[1] = ny; p[2] = nz; this.slide(p, dt); nx = p[0]; ny = Math.max(MIN_Y, p[1]); nz = p[2]; }
 
     const wall = this.hitStatic(nx, ny, nz);
     if (wall || (this.safe <= 0 && this.hitHazard(nx, ny, nz, this.t))) {
@@ -170,6 +216,7 @@ export class Sim {
     if (!this.endless) this.lives--;
     this.phase = Phase.CRASH;
     this.crashT = 0;
+    this.boost = 0; this.surf = 0; this.surfT = 0;   // chocar cuesta todo el impulso
     this.events.push({ type: Ev.CRASH });
   }
   stepCrash(dt) {

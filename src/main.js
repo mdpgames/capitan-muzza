@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadTextures, TEX, skyTexture } from './textures.js';
 import { Hero } from './hero.js';
 import { World } from './world.js';
-import { Sim, Phase, Ev, STEP, heatAt, coldAt, result, ringPos, trackAt, trackFits, trackTime, pizzaTimes, wrap } from './sim.js';
+import { MAX_BOOST, Sim, Phase, Ev, STEP, heatAt, coldAt, result, ringPos, trackAt, trackFits, trackTime, pizzaTimes, wrap } from './sim.js';
 import { getLevel, LEVELS, dayKey } from './levels.js';
 import { hashText } from './rng.js';
 import { frontOf, toWorld } from './hazards.js';
@@ -98,6 +98,14 @@ const dayLevel = () => hashText('muzza ' + dayKey()) % LEVELS;
 // Punto del mundo → punto de la pantalla
 function onScreen(p) { const v = new THREE.Vector3(p[0], p[1], p[2]).project(camera); return [((v.x + 1) / 2) * canvas.clientWidth, ((1 - v.y) / 2) * canvas.clientHeight]; }
 const buzz = (p) => navigator.vibrate?.(p);
+const boostOf = (sim) => sim.boost / (sim.level.speed * MAX_BOOST);
+// La regla de las rampas se cuenta al llegar a una, hasta que el jugador se deslice medio segundo
+function rampTip(sim) {
+  if (save.surfed) return;
+  if (sim.surfT > 0.5) { save.surfed = true; persist(); return ui.tip(''); }
+  const f = frontOf(sim.yaw), near = sim.level.ramps.some((r) => { const dx = r.x - sim.x, dz = r.z - sim.z, d = Math.hypot(dx, dz); return d < r.half || (d < r.half + 42 && (dx * f[0] + dz * f[1]) / d > 0.75); });
+  ui.tip(near ? 'Pegate a la rampa para ir más rápido.' : '');
+}
 function nearMiss() { const { juice: j, sim, world } = game; play.near(); buzz(12); j.kick(5); j.rush = Math.max(j.rush, 0.8); world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#a5ecff'], 8, 9, 0.4); }
 function handleEvents() {
   const { sim, world, juice } = game;
@@ -108,7 +116,8 @@ function handleEvents() {
       juice.freeze(0.05); juice.kick(9); juice.rush = 1; juice.stretch(3.2); juice.wave(p, sim.yaw, 7, '#fff08a'); juice.wave(p, sim.yaw, 4.5, '#ffffff', 0.3);
       ui.flyPizza(...onScreen(p)); audio.setDrive(e.count / game.level.rings.length);
       game.hero.setBoxes(e.count); ui.setPizzas(e.count); if (game.ghostPizzas[e.count - 1]) ui.setGap(sim.t - game.ghostPizzas[e.count - 1]); play.pizza(e.count - 1); navigator.vibrate?.(18);
-    } else if (e.type === Ev.ALL) { play.all(); play.roll(); juice.roll(); juice.gold = 1e9; juice.kick(14); ui.allPizzas(); buzz([20, 40, 20, 40, 40]); world.burst(sim.x, sim.y, sim.z, ['#ffd21f', '#d3261f', '#2f9a3c', '#ffffff'], 40, 18, 1.3); }
+    } else if (e.type === Ev.RAMP) { play.ramp(); buzz(15); juice.kick(6); juice.stretch(3); }
+    else if (e.type === Ev.ALL) { play.all(); play.roll(); juice.roll(); juice.gold = 1e9; juice.kick(14); ui.allPizzas(); buzz([20, 40, 20, 40, 40]); world.burst(sim.x, sim.y, sim.z, ['#ffd21f', '#d3261f', '#2f9a3c', '#ffffff'], 40, 18, 1.3); }
     else if (e.type === Ev.CRASH) {
       world.burst(sim.x, sim.y, sim.z, ['#ffffff', '#ff8a1f', '#6a6a70'], 24, 14);
       ui.setLives(sim.lives); ui.flash(); play.crash(); audio.muffle(true); juice.freeze(0.11); juice.shake(1); juice.stretch(-7); juice.wave([sim.x, sim.y, sim.z], sim.yaw, 9, '#ffffff', 0.4); ui.pow(...onScreen([sim.x, sim.y, sim.z])); buzz([60, 30, 30]); game.hurt = true;
@@ -151,6 +160,7 @@ function step(dt) {
     handleEvents();
     if (!game) return;
     if (sim.phase === Phase.FLY) { juice.flight(dt, sim, nearMiss); if (g.hurt) { g.hurt = false; audio.muffle(false); } }
+    if (state === State.FLY) { ui.setSpeed(sim.speed, sim.phase === Phase.FLY ? boostOf(sim) : 0); rampTip(sim); }
     if (sim.phase !== Phase.DONE) ui.setTime(heatAt(g.level, sim.t), coldAt(g.level) - sim.t);
     if (!save.seen && joy.used && sim.t > 0.3) { $('#hint').hidden = true; save.seen = true; persist(); }
     if (g.mode === Mode.DUEL && link && sim.t - (g.sent || 0) > 0.1) { g.sent = sim.t; link.send({ t: 'pos', p: [sim.x, sim.y, sim.z, sim.yaw, sim.pitch].map((v) => Math.round(v * 100) / 100), c: sim.count }); }
@@ -173,7 +183,7 @@ function drawHero(dt, t) {
   const k = state === State.FLY && g.px !== undefined && sim.phase === Phase.FLY ? g.acc / STEP : 1;
   const x = g.px === undefined ? sim.x : g.px + (sim.x - g.px) * k, y = g.py === undefined ? sim.y : g.py + (sim.y - g.py) * k, z = g.pz === undefined ? sim.z : g.pz + (sim.z - g.pz) * k;
   const crash = sim.phase === Phase.CRASH || sim.phase === Phase.LOST;
-  g.roll += (sim.sx * 0.85 - g.roll) * Math.min(1, dt * 8);
+  g.roll += (sim.sx * 0.85 - sim.surf * 0.5 - g.roll) * Math.min(1, dt * 8);
   root.position.set(x, y, z); root.rotation.order = 'YXZ'; root.rotation.set(-sim.pitch, sim.yaw, g.roll); g.juice.hero(dt, root);
   hero.update(dt, { pose: crash ? 'crash' : 'fly', sx: sim.sx, sy: sim.sy, wind: 1 });
   root.visible = !(sim.safe > 0 && Math.sin(sim.safe * 38) > 0.35);
@@ -190,9 +200,9 @@ function drawHero(dt, t) {
   camera.position.set(cx, Math.max(0.9, cy), cz);
   camera.up.set(0, 1, 0); camera.lookAt(lx, ly, lz); camera.rotateZ(-g.roll * 0.16);
   // La lente se abre en picada y con cada golpe de velocidad
-  const punch = g.juice.camera(dt, camera), wide = save.fx && state === State.FLY && !crash ? 78 + Math.max(0, -sim.pitch) * 11 - Math.max(0, sim.pitch) * 4 : 78;
+  const punch = g.juice.camera(dt, camera), wide = save.fx && state === State.FLY && !crash ? 78 + Math.max(0, -sim.pitch) * 11 - Math.max(0, sim.pitch) * 4 + boostOf(sim) * 15 : 78;
   g.fov += (wide - g.fov) * (1 - Math.exp(-dt * 4)); camera.fov = g.fov + punch; camera.updateProjectionMatrix();
-  if (state === State.FLY) audio.setWind(crash ? 0.1 : 0.7, sim.pitch);
+  if (state === State.FLY) audio.setWind(crash ? 0.1 : 0.7, sim.pitch, crash ? 0 : boostOf(sim));
 }
 function drawDelivery(dt) {
   const g = game, { hero, level, world } = g, o = level.goal, [x, z] = toWorld(o, 0, 1.5), k = Math.min(1, g.endT / 0.7), root = hero.root;
@@ -308,7 +318,7 @@ function action(a, v, el) {
     case 'day': endGame(); state = State.MENU; return ui.day();
     case 'settings': return ui.settings();
     case 'toggle': case 'invert': return ui.onSetting(a, v);
-    case 'pause': if (state === State.FLY) { state = State.PAUSE; joy.release(); mark.hidden = true; audio.setWind(0); audio.muffle(true); ui.pause(game.mode === Mode.DUEL); } return;
+    case 'pause': if (state === State.FLY) { state = State.PAUSE; joy.release(); mark.hidden = true; ui.tip(''); audio.setWind(0); audio.muffle(true); ui.pause(game.mode === Mode.DUEL); } return;
     case 'resume': state = State.FLY; game.juice.fx = save.fx; audio.muffle(false); return ui.show('');
     case 'friends': return friends();
     case 'join': ui.message('Buscando a tu amigo…'); return openRoom(v, false);

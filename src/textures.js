@@ -16,8 +16,15 @@ function snowTexture() {
   const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
   return t;
 }
+// Flechas de las rampas: una franja en diagonal que, con las dos caras, forma una punta hacia adelante
+function rampTexture() {
+  const n = 32, d = new Uint8Array(n * n * 4);
+  for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { const on = ((v + u * 0.7) / n) % 1 < 0.34, edge = u < 2; d.set(on || edge ? [255, 246, 228, 255] : [38, 150, 160, 255], (v * n + u) * 4); }
+  const t = new THREE.DataTexture(d, n, n); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+  return t;
+}
 export function loadTextures() {
-  TEX.snow = snowTexture();
+  TEX.snow = snowTexture(); TEX.ramp = rampTexture();
   return Promise.all(Object.entries(FILES).map(([name, url]) => new Promise((ok, fail) => {
     const img = new Image();
     img.onload = () => {

@@ -25,10 +25,11 @@ let noise, windFilter;
 export function setAudio(cfg) { on = { ...on, ...cfg }; apply(); }
 function apply() { if (!ctx) return; sfx.gain.value = on.sound ? 1 : 0; music.gain.value = on.music ? 0.32 : 0; }
 export function suspend(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); }
-export function setWind(v, pitch = 0) {
+// fast: impulso de 0 a 1. Cuanto más rápido, más fuerte y agudo el viento
+export function setWind(v, pitch = 0, fast = 0) {
   if (!ctx) return;
-  windGain.gain.setTargetAtTime(v * 0.16, ctx.currentTime, 0.1);
-  windFilter.frequency.setTargetAtTime(500 - pitch * 350, ctx.currentTime, 0.1);
+  windGain.gain.setTargetAtTime(v * (0.16 + fast * 0.3), ctx.currentTime, 0.1);
+  windFilter.frequency.setTargetAtTime(500 - pitch * 350 + fast * 900, ctx.currentTime, 0.1);
 }
 function tone(f, at, len, type, vol, out = sfx, slide = 0) {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -56,6 +57,7 @@ export const play = {
   count: () => tone(N(69), ctx.currentTime, 0.18, 'square', 0.16),
   go: () => { tone(N(81), ctx.currentTime, 0.45, 'square', 0.18); whoosh(ctx.currentTime, 0.9, 0.9, 300, 2600); },
   near: () => whoosh(ctx.currentTime, 0.32, 0.9, 2600, 500),
+  ramp: () => { const t = ctx.currentTime; whoosh(t, 0.5, 0.9, 500, 3200); tone(180, t, 0.4, 'triangle', 0.22, sfx, 2.6); },
   roll: () => whoosh(ctx.currentTime + 0.1, 0.7, 0.8, 400, 2400),
   boom: () => { const t = ctx.currentTime; tone(110, t, 0.35, 'sine', 0.55, sfx, 0.4); hiss(t, 0.35, 0.35, 2200); hiss(t + 0.12, 0.4, 0.1, 9000); },
   land: () => { const t = ctx.currentTime; tone(80, t, 0.3, 'sine', 0.7, sfx, 0.5); hiss(t, 0.2, 0.4, 700); },

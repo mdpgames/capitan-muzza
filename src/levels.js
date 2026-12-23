@@ -3,6 +3,7 @@
 import { makeRng } from './rng.js';
 import { Hazard, toWorld, frontOf, rightOf } from './hazards.js';
 import { wrap } from './sim.js';
+import { addRamps } from './ramps.js';
 import PARS from './pars.json';
 
 export const LEVELS = 100;
@@ -231,7 +232,9 @@ function makeLayout(n, attempt) {
     goal.shop = { x: bx, z: bz };
   }
   addCity(n, d, isl, radius, spots, start, rng, out);
-  return { n, island: isl, id: ISLANDS[isl].id, radius, ceil: 70, speed: 21 + d * 6, start, rings, goal, boxes: out.boxes, hazards: out.hazards, pieces, par: 40 };
+  const level = { n, island: isl, id: ISLANDS[isl].id, radius, ceil: 70, speed: 21 + d * 6, start, rings, goal, boxes: out.boxes, hazards: out.hazards, pieces, par: 40 };
+  level.ramps = addRamps(level, spots, start, makeRng(n * 6151 + attempt * 389 + 77));
+  return level;
 }
 
 function segDist(x, z, ax, az, bx, bz) {

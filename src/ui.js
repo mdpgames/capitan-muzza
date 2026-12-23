@@ -126,7 +126,16 @@ export function hud(total, { duel = false, lives = 3 } = {}) {
   $('#pause').onclick = () => { play.tap(); act('pause'); };
   $('#hud').hidden = false;
 }
-export const hideHud = () => { $('#hud').hidden = true; };
+export const hideHud = () => { $('#hud').hidden = true; setSpeed(0, 0); tip(''); };
+// Velocidad: aparece solo cuando llevás impulso, y se pone dorada cerca del tope
+let shownSpeed = 0;
+export function setSpeed(v, fast) {
+  const e = $('#speed'), n = fast > 0.08 ? Math.round(v * 3.6) : 0;
+  if (n === shownSpeed) return;
+  shownSpeed = n; e.hidden = !n; if (!n) return;
+  e.textContent = `${n} km/h`; e.classList.toggle('top', fast > 0.8); e.style.fontSize = `${Math.round(22 + fast * 14)}px`;
+}
+export function tip(text) { const e = $('#tip'); if (e.textContent !== text) e.textContent = text; e.hidden = !text; }
 export function setPizzas(n) { H.n.textContent = `${n}/${H.total}`; H.piz.classList.remove('pop'); void H.piz.offsetWidth; H.piz.classList.add('pop'); }
 export const setRival = (n) => { if (H.rival) H.rival.textContent = `${n}/${H.total}`; };
 // Cuenta regresiva: segundos en grande y una estrella que se apaga cada vez que se pasa su marca

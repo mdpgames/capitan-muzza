@@ -1,11 +1,15 @@
 // Todo se guarda en el teléfono hasta que haya servidor
 const KEY = 'capitan-muzza-1';
-const base = { unlocked: 0, stars: {}, best: {}, tracks: {}, day: {}, invert: false, sens: 0.5, fx: !globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches, sound: true, music: true, joyX: 0.5, seen: false };
+const base = { unlocked: 0, stars: {}, best: {}, tracks: {}, day: {}, invert: false, sens: 0.5, fx: !globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches, sound: true, music: true, joyX: 0.5, seen: false, surfed: false };
 let data = { ...base };
 try { data = { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* datos rotos: arranca de cero */ }
 if (!data.v) { // los niveles 1 a 10 se rediseñaron: sus récords viejos ya no se pueden comparar
   for (let n = 0; n < 10; n++) { delete data.best[n]; delete data.tracks[n]; }
   data.v = 2;
+}
+if (data.v < 3) { // con las rampas cambió el recorrido de estos niveles
+  for (const n of [22, 24, 37, 71, 79, 97, 99, 100]) { delete data.best[n - 1]; delete data.tracks[n - 1]; }
+  data.v = 3;
 }
 export const save = data;
 export function persist() {

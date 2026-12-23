@@ -15,7 +15,8 @@ function clone(s) {
   return c;
 }
 // Devuelve una función que mira el motor y contesta la posición del joystick
-export function makePilot(level) {
+// surf: cuánto le importa juntar impulso con rampas y picadas (0 = solo llegar)
+export function makePilot(level, { surf = 0 } = {}) {
   let entry = true, last = -2, input = [0, 0], at = -9;
   return (sim) => {
     if (sim.tick - at >= 9 && sim.phase === Phase.FLY) {
@@ -28,7 +29,7 @@ export function makePilot(level) {
       let aim;
       if (r.orbit) {
         const dist = Math.hypot(p[0] - sim.x, p[2] - sim.z);
-        aim = ringPos(r, sim.t + Math.min(2.5, dist / level.speed));
+        aim = ringPos(r, sim.t + Math.min(2.5, dist / sim.speed));
       } else {
         const e = [p[0] - f[0] * 32, p[1], p[2] - f[1] * 32];
         if (entry && (Math.hypot(e[0] - sim.x, e[2] - sim.z) < 9 || (along > -45 && along < -14 && side < 7))) entry = false;
@@ -48,6 +49,7 @@ export function makePilot(level) {
         }
         const e = Math.abs(wrap(Math.atan2(aim[0] - s.x, aim[2] - s.z) - s.yaw));
         score -= Math.hypot(aim[0] - s.x, (aim[1] - s.y) * 1.2, aim[2] - s.z) + e * 12;
+        score += s.boost * surf;
         if (score > best) { best = score; input = c || home(sim, aim); }
       }
     }
@@ -55,7 +57,7 @@ export function makePilot(level) {
   };
 }
 export function autopilot(level, maxT = 240, opts = {}) {
-  const sim = new Sim(level, opts), pilot = makePilot(level);
+  const sim = new Sim(level, opts), pilot = makePilot(level, opts);
   while (sim.t < maxT && sim.phase !== Phase.DONE && sim.phase !== Phase.LOST) sim.step(...pilot(sim));
   return { sim };
 }
